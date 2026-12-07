@@ -10,6 +10,10 @@ services:
     volumes:
       - ./apps/backend/argus:/app/argus:ro
 
+  argus-gateway:
+    volumes:
+      - ./deployment/nginx/csp.dev.conf:/etc/nginx/argus-csp.conf:ro
+
   argus-migrate:
     volumes:
       - ./apps/backend/migrations:/app/migrations:ro

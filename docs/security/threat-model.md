@@ -2,7 +2,7 @@
 
 | Boundary | Representative threat | Phase 0 control | Planned control |
 | --- | --- | --- | --- |
-| Client / gateway | Unauthorised access or framing | Loopback binding, same-origin API, protective response headers | TLS termination hardening and gateway rate limits |
+| Client / gateway | Unauthorised access, framing, script injection or request floods | Loopback binding, same-origin API, strict Content-Security-Policy (relaxed only for the Swagger page), Permissions-Policy, COOP/CORP, per-client API rate and connection limits, explicit body size and timeouts | TLS termination hardening with HSTS, trusted `real_ip` configuration |
 | API / identity provider | Invalid or over-privileged token | Pinned provider configuration, RS256, issuer and audience checks, explicit role check | OIDC session and role management, issuer integration tests |
 | API / data services | Credential theft or injection | Segmented network, validated settings, separate database roles, no data ports published | Per-operation database grants, retention and audit logs |
 | Broker / worker | Untrusted messages or duplicate delivery | Internal queue, scoped vhost, JSON serialisation | Task-specific permissions, idempotency, job leases and retries |

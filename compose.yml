@@ -46,6 +46,8 @@ services:
       - "${ARGUS_BIND_ADDRESS:-127.0.0.1}:${ARGUS_PORT:-8080}:8080"
     volumes:
       - ./deployment/nginx/gateway.conf:/etc/nginx/argus.conf:ro
+      - ./deployment/nginx/security-headers.conf:/etc/nginx/argus-security-headers.conf:ro
+      - ./deployment/nginx/csp.conf:/etc/nginx/argus-csp.conf:ro
     networks: [edge]
     depends_on:
       argus-frontend:

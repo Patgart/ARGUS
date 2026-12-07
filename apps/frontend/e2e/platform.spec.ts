@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+function recordPolicyViolations(page: Page): string[] {
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text())) {
+      violations.push(message.text());
+    }
+  });
+  return violations;
+}
 
 test("the dashboard reflects the live API", async ({ page, request }) => {
+  const violations = recordPolicyViolations(page);
   const ready = await request.get("/api/v1/ready");
   const expected = process.env.ARGUS_E2E_DEGRADED === "1" ? 503 : 200;
   expect(ready.status()).toBe(expected);
@@ -20,6 +31,7 @@ test("the dashboard reflects the live API", async ({ page, request }) => {
   await expect(
     page.getByRole("heading", { name: "In development" }),
   ).toBeVisible();
+  expect(violations).toEqual([]);
 });
 
 test("mobile navigation and preferences work", async ({ page }) => {
@@ -41,7 +53,9 @@ test("mobile navigation and preferences work", async ({ page }) => {
 });
 
 test("Swagger UI loads from the gateway without a CDN", async ({ page }) => {
+  const violations = recordPolicyViolations(page);
   await page.goto("/api/v1/docs");
   await expect(page.getByRole("heading", { name: /^ARGUS API/ })).toBeVisible();
   await expect(page.getByText("/api/v1/health", { exact: true })).toBeVisible();
+  expect(violations).toEqual([]);
 });
