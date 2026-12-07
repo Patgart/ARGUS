@@ -1,6 +1,28 @@
 # ARGUS initialisation report
 
-7 December 2026 · Phase 0 foundation implemented. Docker acceptance remains open.
+7 December 2026 · Phase 0 development stack verified on Docker Desktop and WSL 2.
+
+## Docker and WSL recheck
+
+Docker Desktop 4.102.0 ran Linux Docker Engine 29.10.1 with Compose 5.8.1. WSL 3.0.5.0 reported both Ubuntu and Docker Desktop as WSL 2 distributions. Testing used the existing local development environment.
+
+| Check | Result |
+| --- | --- |
+| Compose startup | All eight long-lived core containers became healthy. The one-shot migration exited with code 0. |
+| API and database | `/api/v1/ready` returned HTTP 200 with PostgreSQL, RabbitMQ and Redis all reporting `ok`. Anonymous system status access returned HTTP 401. The runtime role authenticated, could not create objects in the public schema and saw pgvector 0.8.7. Alembic reported `0001_platform (head)`. |
+| Background processing | The backend published a Celery task to RabbitMQ and received the worker's RPC result. Celery Beat delivered its heartbeat to Redis. |
+| Browser | All three Playwright tests passed through the Compose gateway, including live readiness, mobile navigation, saved preferences and local Swagger. |
+| Native checks | Backend lint, format, typing and 10 tests passed. Frontend lint, format, typing, production build and four tests passed. MkDocs strict build and actionlint passed. |
+| Production frontend image | Built locally. A temporary Nginx container served the dashboard, Swagger bundle and licence notices with HTTP 200. |
+| Monitoring | Prometheus and Blackbox Exporter passed their health checks. Prometheus recorded `probe_success=1` for the gateway readiness route. |
+| Application dependency security | npm audit and pip-audit found no known vulnerabilities in the tested package versions. |
+| Image security | Generated CycloneDX SBOMs for eight distinct deployment images in `.argus-tools/recheck-images/`. Fixable findings persisted, including 6 high findings in the built backend image, 13 high findings in the built frontend image and the previously recorded critical pgvector finding. |
+
+The eight core services and two monitoring services were left running. Only the gateway publishes a host port. ARGUS-002 passed locally. Image remediation and hosted CI remain open under ARGUS-014. [Dashboard](http://127.0.0.1:8080/) · [OpenAPI documentation](http://127.0.0.1:8080/api/v1/docs)
+
+## Initialisation record
+
+The following sections record the earlier initialisation run, before Docker and WSL were installed.
 
 ## Development environment
 

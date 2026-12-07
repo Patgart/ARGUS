@@ -3,9 +3,9 @@
 | ID | Priority | Status | Depends on | Acceptance criterion |
 | --- | --- | --- | --- | --- |
 | ARGUS-001 | P0 | Implemented | — | Traceable Phase 0 application, versioned API, pinned builds, workflows and operator docs exist |
-| ARGUS-002 | P0 | Pending Docker runtime | ARGUS-001 | All long-lived services healthy, migrations exit successfully, Playwright and worker/Beat probes pass through Compose |
+| ARGUS-002 | P0 | Verified locally | ARGUS-001 | All long-lived services healthy, migrations exit successfully, Playwright and worker/Beat probes pass through Compose |
 | ARGUS-003 | P0 | Planned | ARGUS-002 | Validate API credentials and roles against staging OIDC, TLS termination and rehearsed recovery |
-| ARGUS-014 | P0 | Pending image fixes | ARGUS-001 | Resolve the reported fixable image vulnerabilities and produce SBOMs for built deployment images |
+| ARGUS-014 | P0 | SBOMs generated, image fixes pending | ARGUS-001 | Resolve the reported fixable image vulnerabilities and produce SBOMs for built deployment images |
 | ARGUS-004 | P1 | Planned | ARGUS-002 | Define versioned asset identity, provenance and merge rules using synthetic fixtures |
 | ARGUS-005 | P1 | Planned | ARGUS-004 | Read-only NetBox and CrowdStrike fixture ingestion is repeatable and idempotent |
 | ARGUS-006 | P1 | Planned | ARGUS-004 | CVE, NVD, KEV, EPSS and advisory records normalise with provenance and version matching |

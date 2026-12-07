@@ -8,14 +8,16 @@ The application shell, versioned FastAPI API, React health dashboard, Alembic re
 
 - Backend Ruff and mypy checks and 10 pytest tests passed, including fail-closed configuration and signed token validation.
 - Frontend ESLint, Prettier, TypeScript, four Vitest tests and production build passed.
-- Three Playwright tests passed against native FastAPI and Vite processes. The dashboard displayed actual degraded readiness while the data services were absent.
-- Alembic reached `0001_platform` against a temporary PGlite PostgreSQL wire-protocol instance with pgvector. Static Compose validation passed for development, production and monitoring overlays.
+- Docker Desktop on WSL 2 built the images and started all eight core services. All eight passed their health checks, and the one-shot migration exited with code 0.
+- Three Playwright tests passed through the Docker gateway. The dashboard displayed actual healthy readiness. The earlier native tests covered degraded readiness.
+- The PostgreSQL runtime role authenticated with pgvector 0.8.7 and lacked schema creation privileges. Alembic reported `0001_platform (head)`. A Celery echo completed through RabbitMQ and Beat delivered its heartbeat to Redis.
+- Development, production and monitoring Compose configurations passed validation. A temporary Nginx container served the built production frontend, Swagger bundle and licence notices.
+- Both optional monitoring containers passed their health checks. Prometheus recorded `probe_success=1` for the gateway readiness route.
 - npm and installed Python package audits found zero known vulnerabilities. The npm licence check found no high or critical policy findings and a secret scan of the staged foundation found no secrets.
 
 ## Open acceptance checks
 
-- Provision Docker Engine with Linux containers. Build and start the Compose stack and verify gateway access, service health, the PostgreSQL image and authenticated role connections, migration, RabbitMQ round trip, Beat heartbeat and Prometheus probe.
-- Resolve fixable vulnerabilities reported in upstream images and scan the final built images. GitHub-hosted CI, SBOM uploads and the image gate are pending execution.
+- Resolve fixable vulnerabilities reproduced by local image scans, including the critical finding in pgvector. CycloneDX SBOMs were generated locally. GitHub-hosted CI and artifact uploads remain pending.
 - Validate the Ubuntu deployment with a real staging OIDC provider and TLS endpoint. Optional capabilities beyond the monitoring probe are design contracts.
 
 See the [initialisation report](docs/development/initialisation-report.md) for the local environment, verification detail and blockers.
