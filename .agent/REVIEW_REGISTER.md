@@ -13,9 +13,9 @@ Central register of review findings. Details live in the linked reports. A findi
 | REV-SECURITY-001 | MEDIUM | SECURITY | Readiness amplification | RESOLVED (verified locally, hosted CI pending) | ARGUS-016 | agent-02-initial-review |
 | REV-SECURITY-002 | MEDIUM | SECURITY | Gateway headers and rate limits | RESOLVED (verified locally, hosted CI pending) | ARGUS-017 | agent-02-initial-review |
 | REV-SECURITY-003 | MEDIUM | SECURITY | JWKS client behaviour | RESOLVED (verified locally, hosted CI pending) | ARGUS-018 | agent-02-initial-review |
-| REV-SECURITY-005 | MEDIUM | SECURITY | Broker administrator account used by apps | OPEN | ARGUS-023 | agent-02-initial-review |
+| REV-SECURITY-005 | MEDIUM | SECURITY | Broker administrator account used by apps | FIX PROPOSED and verified in isolation (DEC-0004); awaiting Agent 03 approval and Agent 01 confirmation | ARGUS-023 | agent-02-initial-review |
 | REV-SECURITY-009 | MEDIUM | SECURITY | No audit logging | PARTIAL. Internal audit verified. First write API must prove permissions, atomic audit and denied-operation evidence | ARGUS-024 | [Review disposition](reports/agent-03/2026-12-07-open-review-decisions.md) |
-| REV-ARCHITECTURE-002 | MEDIUM | ARCHITECTURE | Job semantics undefined | OPEN | ARGUS-025 | agent-02-initial-review |
+| REV-ARCHITECTURE-002 | MEDIUM | ARCHITECTURE | Job semantics undefined | DESIGN PROPOSED (ADR 0005, DEC-0005) | ARGUS-025 | agent-02-initial-review |
 | REV-DATABASE-002 | MEDIUM | DATABASE | No migration tests on PostgreSQL | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
 | REV-INFRASTRUCTURE-001 | MEDIUM | INFRASTRUCTURE | Single-stage backend image ships uv | RESOLVED (verified locally, hosted CI pending) | ARGUS-021 | agent-02-initial-review |
 | REV-INFRASTRUCTURE-003 | MEDIUM | INFRASTRUCTURE | Base image vulnerabilities | PARTIAL. Prometheus and hosted CI remain open | ARGUS-014 | agent-02-initial-review |
@@ -49,3 +49,4 @@ Central register of review findings. Details live in the linked reports. A findi
 | REV-INFRASTRUCTURE-006 | LOW | INFRASTRUCTURE | gosu source from GitHub generated archive | RESOLVED locally with a full upstream Git commit and module checksums; accepted by Agent 02 | ARGUS-014 | agent-02-review-agent-01-image-security |
 | REV-INFRASTRUCTURE-007 | INFO | INFRASTRUCTURE | Gateway built from frontend Dockerfile | DEFERRED. The shared stage keeps one Alpine patch list and introduces no dependency on the frontend build | — | agent-02-review-agent-01-image-security |
 | REV-DOCUMENTATION-001 | LOW | DOCUMENTATION | ADR number collision (two ADR 0002); Agent 02's renumbered to ADR 0004 | RESOLVED | — | agent-02-review-agent-01-image-security |
+| REV-DOCUMENTATION-002 | LOW | DOCUMENTATION | Governance pages linked outside `docs/`, breaking `mkdocs build --strict` (12 warnings) | RESOLVED by Agent 02: links replaced with repository paths; strict build passes | ARGUS-034 | Agent 02 report 2026-12-07 governance integration |

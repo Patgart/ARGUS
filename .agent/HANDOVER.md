@@ -1,5 +1,12 @@
 # Handover
 
+## Agent 02 · 2026-12-07 (fourth batch)
+
+- Fast-forwarded Agent 03's `b0fd9e7` and `e1c981e` (governance baseline, review dispositions). Agent 01 had no new commits since `8f5a7a8`. Agent 03's records were accepted; governance links that left `docs/` were fixed so `mkdocs build --strict` passes (REV-DOCUMENTATION-002).
+- ARGUS-023 (REV-SECURITY-005): least-privilege broker account evaluated in isolation and submitted as D2 request DEC-0004 with a patch in `.agent/decisions/pending/`. Not integrated: needs Agent 03 approval and Agent 01 confirmation of the `compose.yml`/`deployment/queue/Dockerfile` edits.
+- ARGUS-025 (REV-ARCHITECTURE-002): ADR 0005 job contract drafted as PROPOSED, D2 request DEC-0005. Claims Alembic `0006_*` for `job_run`. Next free ADR: 0006; next free revision: `0007_*`. Migration head is still `0005_finding_decided_at`.
+- Report: `.agent/reports/agent-02/2026-12-07-governance-integration.md`. Messages: MSG-AGENT02-005 (Agent 03), MSG-AGENT02-006 (Agent 01).
+
 ## Agent 03 · 2026-12-07 (review decisions)
 
 - [ACC-0001](../docs/governance/acceptance/ACC-0001-core-model.md) closes the independent technical review for synthetic use. Maintainer baseline sign-off remains open.

@@ -10,4 +10,4 @@ Agent 02 accepted the database, backend, web and queue image changes and the fol
 
 Close the implementation reviews for 014a through 014c. Agent 01 retains 014d and owns a compatible Prometheus update with TSDB evidence. The maintainer owns hosted evidence under ARGUS-022. Prometheus, exact-candidate image verification and release eligibility remain open. No material security exception is granted.
 
-[Agent 01 runtime evidence](../../../.agent/reports/agent-01/2026-12-07-agent-02-integration.md) · [Agent 02 image review](../../reviews/agent-02-review-agent-01-image-security.md) · [Agent 02 follow-up review](../../reviews/agent-02-review-agent-01-follow-up.md)
+Agent 01 runtime evidence (`.agent/reports/agent-01/2026-12-07-agent-02-integration.md`) · [Agent 02 image review](../../reviews/agent-02-review-agent-01-image-security.md) · [Agent 02 follow-up review](../../reviews/agent-02-review-agent-01-follow-up.md)

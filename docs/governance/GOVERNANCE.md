@@ -9,7 +9,7 @@ Agent 03 owns product priorities, critical decision review, implementation accep
 | D2 | Core architecture, privilege and trust boundaries, authoritative data rules, critical migration, production write capability, external AI integration or significant scope change | Agent 03 records approval before implementation or integration. Isolated reversible evaluation may gather evidence. Any existing maintainer gate remains in effect. |
 | D3 | Licensing strategy, legal exceptions, production changes or scanning, material residual risk, external disclosure of confidential data, publication, paid commitments, or irreversible strategic decisions | Human owner explicitly authorises. Agent 03 records `HUMAN_APPROVAL_REQUIRED` pending that decision. |
 
-Use the lowest applicable level. Submit D2 and D3 requests in [the pending queue](../../.agent/decisions/README.md). Agent 03 checks evidence, realistic alternatives and the impact on users. When comparison helps, score each criterion from 1 to 5 with a rationale. Use security and data protection 25%, product value 20%, architectural compatibility and reliability 15% each, maintainability 10%, and operational complexity, implementation complexity and scalability 5% each.
+Use the lowest applicable level. Submit D2 and D3 requests in the pending queue (`.agent/decisions/README.md`). Agent 03 checks evidence, realistic alternatives and the impact on users. When comparison helps, score each criterion from 1 to 5 with a rationale. Use security and data protection 25%, product value 20%, architectural compatibility and reliability 15% each, maintainability 10%, and operational complexity, implementation complexity and scalability 5% each.
 
 ### Approval gates
 
@@ -25,6 +25,6 @@ Before approving a release, verify required security fixes, tests, image builds 
 
 ### Operating cycle
 
-On each significant change, synchronise the integration branch, review agent reports and open findings, assess pending requests, check implementation evidence, and update the registers, backlog and roadmap. Record ownership in the task board and decisions in agent messages. Track open high and critical findings, unmet approval conditions, verified user capabilities and deployment evidence. Report findings with their scope and evidence. Use the existing [coordination protocol](../../.agent/README.md).
+On each significant change, synchronise the integration branch, review agent reports and open findings, assess pending requests, check implementation evidence, and update the registers, backlog and roadmap. Record ownership in the task board and decisions in agent messages. Track open high and critical findings, unmet approval conditions, verified user capabilities and deployment evidence. Report findings with their scope and evidence. Use the existing coordination protocol (`.agent/README.md`).
 
 AI proposals must demonstrate opt-in configuration, local inference, enforced data classification and permissions, secret exclusion, explicit provider routing with no silent external fallback, untrusted output validation and independently authorised tool access. AI outputs must be attributed and cannot change infrastructure, accept risk or set authoritative finding state.

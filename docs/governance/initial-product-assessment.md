@@ -8,7 +8,7 @@ ARGUS has a working Phase 0 foundation. An operator can view platform health, an
 
 Reviewed the project guide, roadmap, backlog, status, changelog, security and licensing notes, ADRs 0001–0004, operator and SDK docs, coordination records and both agents' implementation and review reports. Inspected the API, job registration, findings and identity modules, migration chain, and the final follow-up diff. The API exposes platform routes and an integration catalogue stub. Finding transitions have internal persistence and tests. The asset ingestion, role-protected inventory UI, connector, scanner, intelligence and AI workflows have no product entry point at this revision.
 
-Agent 03 reproduced 119 backend tests, with 13 PostgreSQL cases skipped and one Starlette test-client deprecation warning. Alembic reported a single head, `0005_finding_decided_at`. Agent 02 reported 132 passing tests against PostgreSQL 17 with pgvector and a healthy development Compose run with pinned upstream images substituted for custom builds. Docker daemon access was unavailable under the governance sandbox, so the existing runtime and image evidence was reviewed. Hosted CI and a staging rehearsal remain outstanding. See the [Agent 02 follow-up report](../../.agent/reports/agent-02/2026-12-07-follow-up-review.md) and [Agent 01 runtime evidence](../../.agent/reports/agent-01/2026-12-07-agent-02-integration.md).
+Agent 03 reproduced 119 backend tests, with 13 PostgreSQL cases skipped and one Starlette test-client deprecation warning. Alembic reported a single head, `0005_finding_decided_at`. Agent 02 reported 132 passing tests against PostgreSQL 17 with pgvector and a healthy development Compose run with pinned upstream images substituted for custom builds. Docker daemon access was unavailable under the governance sandbox, so the existing runtime and image evidence was reviewed. Hosted CI and a staging rehearsal remain outstanding. See the Agent 02 follow-up report (`.agent/reports/agent-02/2026-12-07-follow-up-review.md`) and Agent 01 runtime evidence (`.agent/reports/agent-01/2026-12-07-agent-02-integration.md`).
 
 ## 3. Reviewed Git commit
 
@@ -60,7 +60,7 @@ Agent 03 issued conditional design approval for ADR 0004. Its existing maintaine
 
 ## 12. Recommended roadmap adjustments
 
-Keep the existing phases and add evidence-based exit criteria. Phase 0 should demonstrate a release-grade deployment with documented limits. Phase 1 should demonstrate a synthetic read-only inventory workflow from ingestion through a role-protected UI with source and run references. Keep advanced features gated on verified dependencies and distinguish planned scope from current maturity. See the [roadmap](../../ROADMAP.md).
+Keep the existing phases and add evidence-based exit criteria. Phase 0 should demonstrate a release-grade deployment with documented limits. Phase 1 should demonstrate a synthetic read-only inventory workflow from ingestion through a role-protected UI with source and run references. Keep advanced features gated on verified dependencies and distinguish planned scope from current maturity. See the roadmap (`ROADMAP.md`).
 
 ## 13. Outstanding questions
 
@@ -73,4 +73,4 @@ Keep the existing phases and add evidence-based exit criteria. Phase 0 should de
 
 - Agent 01 owns image and staging evidence and is the independent reviewer for Agent 02's clock correction. Prepare repeatable inventory and provenance criteria for ARGUS-004.
 - Agent 02 supplies supporting database evidence and prepares least-privilege broker and job-contract work. Independently validate Agent 01's release and ingestion evidence where available.
-- See the task board and [Agent 01 message](../../.agent/messages/agent-03-to-agent-01.md) and [Agent 02 message](../../.agent/messages/agent-03-to-agent-02.md).
+- See the task board and Agent 01 message (`.agent/messages/agent-03-to-agent-01.md`) and Agent 02 message (`.agent/messages/agent-03-to-agent-02.md`).

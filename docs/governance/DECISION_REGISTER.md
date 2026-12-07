@@ -1,6 +1,6 @@
 # Decision register
 
-The [ADRs](../architecture/adr/) remain authoritative for architecture. Three-digit coordination decisions remain in the [agent log](../../.agent/DECISIONS.md).
+The [ADRs](../architecture/adr/) remain authoritative for architecture. Three-digit coordination decisions remain in the agent log (`.agent/DECISIONS.md`).
 
 | ID | Title | Submitted by | Level | Tasks | Status | Authority | Proposal version | Scope and conditions | Implementation | Acceptance | Record |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
