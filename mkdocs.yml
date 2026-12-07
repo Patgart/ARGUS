@@ -4,10 +4,13 @@ nav:
   - Home: index.md
   - Platform architecture: architecture/platform.md
   - Extension SDKs: architecture/sdk-contracts.md
-  - Architecture decisions: architecture/adr/0001-foundation.md
+  - Architecture decisions:
+      - Platform foundation: architecture/adr/0001-foundation.md
+      - PostgreSQL runtime image: architecture/adr/0002-postgres-runtime-image.md
   - Windows and WSL2: development/windows-wsl2.md
   - Testing: development/testing.md
   - Ubuntu deployment: installation/ubuntu.md
   - API: api/platform.md
   - Threat model: security/threat-model.md
   - Initialisation report: development/initialisation-report.md
+  - Agent 01 review response: reviews/agent-01-review-response.md

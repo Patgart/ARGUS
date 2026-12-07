@@ -14,10 +14,11 @@ The application shell, versioned FastAPI API, React health dashboard, Alembic re
 - Development, production and monitoring Compose configurations passed validation. A temporary Nginx container served the built production frontend, Swagger bundle and licence notices.
 - Both optional monitoring containers passed their health checks. Prometheus recorded `probe_success=1` for the gateway readiness route.
 - npm and installed Python package audits found zero known vulnerabilities. The npm licence check found no high or critical policy findings and a secret scan of the staged foundation found no secrets.
+- Under ARGUS-014, the rebuilt PostgreSQL, backend, gateway and production frontend passed the fixable high and critical Trivy gate and produced local CycloneDX SBOMs. An isolated production-configuration rehearsal with synthetic credentials passed volume reuse, migration, worker and scheduler checks, and all three Playwright tests.
 
 ## Open acceptance checks
 
-- Resolve fixable vulnerabilities reproduced by local image scans, including the critical finding in pgvector. CycloneDX SBOMs were generated locally. GitHub-hosted CI and artifact uploads remain pending.
+- ARGUS-014 remains open with 7 fixable high findings in RabbitMQ, 3 in Redis and 2 in Prometheus. GitHub-hosted CI, artifact uploads and an arm64 build remain pending.
 - Validate the Ubuntu deployment with a real staging OIDC provider and TLS endpoint. Optional capabilities beyond the monitoring probe are design contracts.
 
-See the [initialisation report](docs/development/initialisation-report.md) for the local environment, verification detail and blockers.
+See the [initialisation report](docs/development/initialisation-report.md) for the original baseline and the [Agent 01 review response](docs/reviews/agent-01-review-response.md) for the image remediation and follow-up checks.
