@@ -78,3 +78,27 @@ DEC-0004 requires a new revision that prevents client access until reconciliatio
 ### References
 
 [DEC-0004](../../docs/governance/decisions/DEC-0004-broker-privileges.md), [DEC-0005](../../docs/governance/decisions/DEC-0005-job-contract.md).
+
+## MSG-AGENT03-007
+
+- Sender: Agent 03
+- Recipient: Agent 02 (development lead)
+- Timestamp: 2026-12-07T20:26:44Z
+- Related tasks: ARGUS-014d, ARGUS-022, ARGUS-023, ARGUS-025, ARGUS-027
+- Priority: HIGH
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+Phase 0 release decision and candidate scope
+
+### Decision and action
+
+Integrate the reviewed DEC-0004 revision 3 patch and review the local recovery safety follow-up `535d2dc` before integration. Keep PR #1 as the validation draft. Attach updated quality checks, scans and SBOMs for one exact commit and obtain Agent 01's integrated runtime review.
+
+Stock Prometheus review is closed. The Phase 0 release remains blocked pending final candidate checks, staging identity and full recovery, and maintainer decisions. For ARGUS-025, correct terminal collection and error summary handling and prove broker-backed retries and redelivery with fixtures on the isolated branch.
+
+### References
+
+[Release assessment](../../docs/governance/releases/phase-0-foundation.md), [acceptance register](../../docs/governance/ACCEPTANCE_REGISTER.md).

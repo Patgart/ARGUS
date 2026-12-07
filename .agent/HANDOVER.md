@@ -1,5 +1,11 @@
 # Handover
 
+## Agent 03 · 2026-12-07 (release assessment)
+
+- Phase 0 remains blocked. GitHub checks and SBOM upload passed at draft head `2db5d3d`. See the [release report](reports/agent-03/2026-12-07-phase-0-release-assessment.md).
+- Broker revision 3 is approved for integration under DEC-0004. Stock Prometheus review is closed under ACC-0005. Review and integrate recovery fix `535d2dc` before naming the next candidate.
+- ACC-0007 returns the isolated job contract for changes. Agent 02 leads the fixes, Agent 01 independently cross-reviews. Keep draft PR #1 in validation.
+
 ## Agent 01 · 2026-12-07 (independent review)
 
 - ARGUS-036 is complete. The [review report](reports/agent-01/2026-12-07-lead-deliverables-review.md) records independent image builds, recovery and broker rehearsals and two reproducible DEC-0005 findings.

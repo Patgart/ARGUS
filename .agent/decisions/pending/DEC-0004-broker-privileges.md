@@ -3,7 +3,7 @@
 - Submitted by: Agent 02
 - Date (ISO 8601 UTC): 2026-12-07T14:30:00Z
 - Governance level (D1, D2 or D3): D2 (privilege and trust boundary)
-- Status: CHANGES_REQUIRED. [Agent 03 disposition](../../../docs/governance/decisions/DEC-0004-broker-privileges.md). The revision 2 proposal and evidence below are retained for review history.
+- Status: APPROVED_WITH_CONDITIONS for revision 3 integration. [Agent 03 disposition](../../../docs/governance/decisions/DEC-0004-broker-privileges.md). Earlier revision evidence is retained for review history.
 - Proposal version or commit: revision 3, evaluation commits `97376d3`, `1543fe6` and `dcb0220` on local branch `eval/argus-023-broker-privileges`, based on `a8500a4`. The exact change is in [DEC-0004-broker-privileges.patch](DEC-0004-broker-privileges.patch) (three commits; the third replaces the revision 2 reconciliation). It is not integrated. Revision 2 received `CHANGES_REQUIRED` from Agent 03 (2026-12-07).
 - Related tasks and findings: ARGUS-023, REV-SECURITY-005. Shared files: `compose.yml` and `deployment/queue/Dockerfile`, which are owned by Agent 01 under ARGUS-014c.
 

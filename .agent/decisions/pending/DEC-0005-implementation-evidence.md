@@ -5,6 +5,7 @@
 - Decision: [DEC-0005](../../../docs/governance/decisions/DEC-0005-job-contract.md), `APPROVED_WITH_CONDITIONS` for isolated synthetic implementation
 - Implementation: local branch `feature/agent-02-job-contract`, commits `16e191c` and `2ea25a5`, based on `a8500a4`. Exact change: [DEC-0005-job-contract-implementation.patch](DEC-0005-job-contract-implementation.patch). Not integrated: linking jobs to the core data model needs the DEC-0001 maintainer sign-off.
 - Requested outcome: Agent 01 cross-review, then Agent 03 implementation acceptance with the limitations below.
+- Agent 03 outcome: CHANGES_REQUIRED. See [ACC-0007](../../../docs/governance/acceptance/ACC-0007-job-contract.md) for the independent review findings and required tests.
 
 ## What is implemented
 

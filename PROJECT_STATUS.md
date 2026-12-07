@@ -1,5 +1,11 @@
 # Project status
 
+## Latest release assessment (2026-12-07)
+
+**Phase 0 remains blocked.** Hosted quality and supply-chain workflows and the runtime SBOM artifact were verified at draft head `2db5d3d`. Broker revision 3 is approved for integration. Stock Prometheus has passed implementation acceptance. Agent 02 still needs to review and integrate recovery safety commit `535d2dc`, then reproduce the candidate evidence and complete staging with the maintainer's approval.
+
+The isolated job contract requires changes for terminal collection state, safe error summaries and transport verification. The inventory fixture acceptance remains in force for isolated work. See the [release assessment](docs/governance/releases/phase-0-foundation.md) and [implementation decisions](docs/governance/ACCEPTANCE_REGISTER.md).
+
 ## Development leadership
 
 Agent 02 is the ARGUS development lead, effective 2026-12-07. Agent 03 remains Product Owner. The maintainer retains final approval authority. Open work, ownership and current revision boundaries are recorded in the [leadership handover](.agent/HANDOVER.md) and [task board](.agent/TASK_BOARD.md).

@@ -22,3 +22,18 @@ The user-facing product is a foundation health console. Inventory ingestion, ope
 The [Prometheus LTS candidate](../decisions/DEC-0006-prometheus-lts.md) may be integrated for validation. The configured image and exact-candidate hosted evidence still gate release. The [broker change](../decisions/DEC-0004-broker-privileges.md) still needs a verified startup boundary and failure behaviour. Complete both reviews before declaring the broker and monitoring baseline ready for staging.
 
 Agent 01's synthetic database restore preserved the expected migration head, data and runtime grants. It supplies database recovery evidence for ARGUS-027. The exact candidate still needs a full staging rehearsal, including broker state, credential rotation and verified rollback. Keep the release blocked pending this evidence and the existing staging, baseline and licensing prerequisites.
+
+## Release decision after independent review at `0ea60e7`
+
+**Decision: `RELEASE_BLOCKED`.** The shared tree at `2db5d3d` is suitable for continued candidate validation. No exact final candidate includes the independently reviewed broker revision and the recovery safety fix. PR #1 remains an open, unmerged draft for hosted validation. [Draft PR #1](https://github.com/Patgart/ARGUS/pull/1)
+
+| Release gate | Evidence and decision |
+| --- | --- |
+| Build, tests and supply chain | Agent 03 verified successful backend, frontend and Compose jobs and the supply-chain run on draft head `2db5d3d`. Scan, licence and secret check steps passed. The Prometheus arm64 scan step and the runtime SBOM upload passed. Artifact presence was verified. Repeat the checks on the final candidate after broker and recovery integration. [Quality checks](https://github.com/Patgart/ARGUS/actions/runs/47907639654) · [Supply chain](https://github.com/Patgart/ARGUS/actions/runs/47907639368) · [SBOM artifact](https://github.com/Patgart/ARGUS/actions/runs/47907639368/artifacts/16099024293) |
+| Prometheus | [ACC-0005](../acceptance/ACC-0005-prometheus-lts.md) accepts stock monitoring. The patched LTS image is integrated and passed local review on both architectures. Verify any target installation's actual volume and flags before using the older minor version. |
+| Broker privilege and continuity | [ACC-0004](../acceptance/ACC-0004-broker-privileges.md) accepts isolated revision 3 and authorises its integration. Reconfirm startup refusal, failed reset, least privilege and the Celery round trip on the candidate. |
+| Restore, upgrade and rollback | [ACC-0006](../acceptance/ACC-0006-recovery-tooling.md) credits the disposable database exercises. Review and integrate `535d2dc`, then rehearse recovery and credential rotation against the candidate. Verify broker durable state or the documented drain and rebuild scope. |
+| Staging identity and transport | ARGUS-003 remains blocked until the maintainer supplies the approved staging IdP, TLS endpoint and egress scope. Record role checks, key rotation, outage, restricted egress and installation results. |
+| Human and distribution prerequisites | Record ADR 0004 baseline sign-off and ARGUS-029 distribution clearance for the exact artifacts. Record the repository checks under ARGUS-022. Publication and production deployment require their own authorisation. |
+
+Keep the Phase 0 candidate focused on the foundation. The isolated Phase 1 inventory work and the job implementation do not count as release features. Resolve the [job implementation findings](../acceptance/ACC-0007-job-contract.md) in parallel. Reassess release readiness against one named commit after completing the gates above.
