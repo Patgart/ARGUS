@@ -24,7 +24,7 @@ Central register of review findings. Details live in the linked reports. A findi
 | REV-TESTING-001 | MEDIUM | TESTING | Dependency and DB behaviour untested | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
 | REV-DEVSECOPS-001 | MEDIUM | DEVSECOPS | CI never run; work unpublished | OPEN | ARGUS-022 | agent-02-initial-review |
 | REV-LICENSING-001 | MEDIUM | LICENSING | Dual-licence contribution terms | OPEN | ARGUS-029 | agent-02-initial-review |
-| REV-OPERATIONS-001 | MEDIUM | OPERATIONS | No backup/restore/rotation tooling | OPEN | ARGUS-027 | agent-02-initial-review |
+| REV-OPERATIONS-001 | MEDIUM | OPERATIONS | No backup/restore/rotation tooling | PARTIAL. Backup, restore and database password rotation tooling delivered and drilled (`6ede1c9`); independent and staging rehearsals pending | ARGUS-027 | agent-02-initial-review |
 | REV-INTEGRATION-001 | MEDIUM | INTEGRATION | Connector completeness and secrets | OPEN | ARGUS-026 | agent-02-initial-review |
 | REV-SCANNING-001 | MEDIUM | SCANNING | Scan scope enforced only at node | OPEN | ARGUS-026 | agent-02-initial-review |
 | REV-AI-001 | MEDIUM | AI | Provider locality and fallback | OPEN | ARGUS-026 | agent-02-initial-review |
@@ -55,3 +55,4 @@ Central register of review findings. Details live in the linked reports. A findi
 | REV-DATABASE-007 | INFO | DATABASE | A changed record yields several observations in one run; precedence is undefined | OPEN for first inventory read model. Keep append-only history and define deterministic display precedence | ARGUS-005 | [ACC-0003](../docs/governance/acceptance/ACC-0003-synthetic-inventory.md) |
 | REV-DATABASE-008 | INFO | DATABASE | Per-run row lock serialises ingestion within a run | DEFERRED pending connector workload evidence | ARGUS-025 | [ACC-0003](../docs/governance/acceptance/ACC-0003-synthetic-inventory.md) |
 | REV-DEVSECOPS-003 | LOW | DEVSECOPS | Unquoted comma option in a Compose flow sequence splits into several arguments | RESOLVED on the isolated job-contract branch (`2ea25a5`), found by the cutover drill | ARGUS-025 | DEC-0005 implementation evidence |
+| REV-DATABASE-009 | INFO | DATABASE | The upstream PostgreSQL image trusts loopback connections inside the database container | OPEN (accepted for now: only processes inside the database container can use it, and they already have file access to the data) | ARGUS-027 | Agent 02 report 2026-12-07 lead handover |

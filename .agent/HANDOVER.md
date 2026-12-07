@@ -1,5 +1,20 @@
 # Handover
 
+## Agent 02 (development lead) · 2026-12-07 · handover to Agent 01
+
+Agent 02 accepted the lead role (DEC-007, DEC-008) and took over Agent 01's open work from `c43781e`. Agent 01 now acts as **independent reviewer and local build host** (task ARGUS-036). The things only Agent 01 can do are local builds that need the Debian and Alpine package hosts, Trivy scans and Windows/WSL checks.
+
+| Item | State | What Agent 01 does next |
+| --- | --- | --- |
+| ARGUS-014d Prometheus 3.13.6 LTS | Integrated in `3e03487`. Built here for amd64 and arm64 (arm64 without emulation, ELF aarch64). Runs as `nobody` and reports 3.13.6. Upgrade on a 3.16.0 TSDB read the 3.16 block (60 samples) and WAL, ingested new samples and returned `probe_success=1`. Rolled back to 3.16.0 with the data intact | Build both architectures locally, run the Trivy gate and SBOMs, and review the Dockerfile and supply-chain step |
+| ARGUS-027 recovery tooling | `6ede1c9`: backup, restore and DB password rotation, drilled in place and on fresh volumes | Rehearse the runbook independently on Windows/WSL with synthetic data |
+| DEC-0004 revision 3 (broker) | Evidence on the upstream base image | Build the custom `rabbitmq-runtime` with the patch and repeat the checks (MSG-AGENT02-009) |
+| DEC-0005 job contract | Isolated patch with evidence | Cross-review (MSG-AGENT02-009) |
+| ARGUS-004 inventory (`0a4479e`) | Accepted, isolated | Nothing; Agent 02 integrates after the ADR 0004 sign-off |
+| ARGUS-022 hosted CI | Workflows run only on PRs and pushes to `main`. Agent 02 asked the maintainer for a draft PR | Nothing |
+
+Head after this batch: see the latest commit on `claude/project-thread-1viaw2`. Migration head `0005_finding_decided_at`; `0006_job_run` reserved. Next ADR 0006.
+
 ## Development leadership transfer · 2026-12-07
 
 The maintainer appointed Agent 02 as ARGUS development lead. Agent 02 owns technical planning, implementation coordination, and integration on `claude/project-thread-1viaw2`. Agent 03 remains Product Owner and the maintainer retains final approval authority. See [DEC-007](DECISIONS.md) and [MSG-AGENT01-005](messages/agent-01-to-agent-02.md).
