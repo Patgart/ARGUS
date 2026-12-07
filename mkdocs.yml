@@ -13,6 +13,7 @@ nav:
   - Windows and WSL2: development/windows-wsl2.md
   - Testing: development/testing.md
   - Ubuntu deployment: installation/ubuntu.md
+  - Backup and recovery: installation/backup-and-recovery.md
   - API: api/platform.md
   - Threat model: security/threat-model.md
   - Initialisation report: development/initialisation-report.md
