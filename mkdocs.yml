@@ -1,0 +1,13 @@
+site_name: ARGUS
+docs_dir: docs
+nav:
+  - Home: index.md
+  - Platform architecture: architecture/platform.md
+  - Extension SDKs: architecture/sdk-contracts.md
+  - Architecture decisions: architecture/adr/0001-foundation.md
+  - Windows and WSL2: development/windows-wsl2.md
+  - Testing: development/testing.md
+  - Ubuntu deployment: installation/ubuntu.md
+  - API: api/platform.md
+  - Threat model: security/threat-model.md
+  - Initialisation report: development/initialisation-report.md

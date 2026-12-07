@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from typing import Literal
+
+from kombu.exceptions import OperationalError
+from redis.exceptions import RedisError
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
+
+from argus.config import DatabaseSettings, QueueSettings
+from argus.jobs import HEARTBEAT_KEY, create_cache, create_celery
+
+CheckState = Literal["ok", "unavailable"]
+
+
+class Dependencies:
+    def __init__(self) -> None:
+        settings = DatabaseSettings()  # type: ignore[call-arg]
+        self.engine = create_engine(
+            settings.url,
+            connect_args={"connect_timeout": 2, "options": "-c statement_timeout=1500"},
+            pool_pre_ping=True,
+            pool_size=4,
+            max_overflow=0,
+            pool_timeout=2,
+        )
+        queues = QueueSettings()  # type: ignore[call-arg]
+        self.celery = create_celery(queues)
+        self.redis = create_cache(queues)
+
+    def database(self) -> None:
+        with self.engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+    def broker(self) -> None:
+        with self.celery.connection_for_read() as connection:
+            connection.ensure_connection(max_retries=0, timeout=2)
+
+    def cache(self) -> None:
+        self.redis.ping()
+
+    def readiness(self) -> dict[str, CheckState]:
+        checks = {"database": self.database, "broker": self.broker, "cache": self.cache}
+        with ThreadPoolExecutor(max_workers=3) as executor:
+            return dict(zip(checks, executor.map(run_check, checks.values()), strict=True))
+
+    def scheduler(self) -> bool:
+        try:
+            return bool(self.redis.exists(HEARTBEAT_KEY))
+        except RedisError:
+            return False
+
+    def close(self) -> None:
+        self.engine.dispose()
+        self.redis.close()
+
+
+def run_check(check: Callable[[], None]) -> CheckState:
+    try:
+        check()
+    except (SQLAlchemyError, OperationalError, RedisError, OSError):
+        return "unavailable"
+    return "ok"

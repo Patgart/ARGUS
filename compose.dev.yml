@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+services:
+  argus-backend:
+    command: [uvicorn, argus.main:app, --host, 0.0.0.0, --port, "8000", --reload, --reload-dir, /app/argus, --no-proxy-headers, --no-access-log]
+    environment:
+      ARGUS_ENVIRONMENT: development
+      ARGUS_DEV_AUTH_ENABLED: ${ARGUS_DEV_AUTH_ENABLED:-false}
+      ARGUS_DEV_TOKEN: ${ARGUS_DEV_TOKEN:-}
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./apps/backend/argus:/app/argus:ro
+
+  argus-migrate:
+    volumes:
+      - ./apps/backend/migrations:/app/migrations:ro
+
+  argus-frontend:
+    image: argus-frontend:0.1.0-dev
+    build:
+      target: development
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./apps/frontend/src:/app/src:ro
+      - ./apps/frontend/index.html:/app/index.html:ro
+    tmpfs:
+      - /app/node_modules/.vite:uid=1000,gid=1000,mode=0755

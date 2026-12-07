@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: argus
+
+x-app: &app
+  init: true
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: [/tmp:mode=1777]
+  mem_limit: ${ARGUS_APP_MEMORY:-768m}
+  cpus: ${ARGUS_CPU_LIMIT:-2.0}
+  stop_grace_period: 30s
+
+x-backend: &backend
+  <<: *app
+  image: argus-backend:0.1.0-local
+  build:
+    context: .
+    dockerfile: apps/backend/Dockerfile
+
+x-db-env: &db-env
+  ARGUS_DB_HOST: argus-db
+  ARGUS_DB_NAME: argus
+  ARGUS_DB_USER: argus
+
+x-queue-env: &queue-env
+  ARGUS_BROKER_HOST: argus-broker
+  ARGUS_BROKER_USER: argus
+  ARGUS_BROKER_PASSWORD: ${ARGUS_BROKER_PASSWORD:?Generate .env first}
+  ARGUS_REDIS_URL: redis://argus-redis:6379/0
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 10s
+
+services:
+  argus-gateway:
+    <<: *app
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    user: nginx
+    entrypoint: [nginx, -g, "daemon off;", -c, /etc/nginx/argus.conf]
+    ports:
+      - "${ARGUS_BIND_ADDRESS:-127.0.0.1}:${ARGUS_PORT:-8080}:8080"
+    volumes:
+      - ./deployment/nginx/gateway.conf:/etc/nginx/argus.conf:ro
+    networks: [edge]
+    depends_on:
+      argus-frontend:
+        condition: service_healthy
+      argus-backend:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/gateway-health]
+
+  argus-frontend:
+    <<: *app
+    image: argus-frontend:0.1.0-local
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: production
+    networks: [edge]
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:5173/]
+
+  argus-backend:
+    <<: *backend
+    environment:
+      <<: [*db-env, *queue-env]
+      ARGUS_DB_PASSWORD: ${ARGUS_DB_PASSWORD:?Generate .env first}
+      ARGUS_ENVIRONMENT: production
+      ARGUS_OIDC_ISSUER: ${ARGUS_OIDC_ISSUER:-}
+      ARGUS_OIDC_AUDIENCE: ${ARGUS_OIDC_AUDIENCE:-}
+      ARGUS_OIDC_JWKS_URL: ${ARGUS_OIDC_JWKS_URL:-}
+    networks: [edge, data]
+    depends_on:
+      argus-migrate:
+        condition: service_completed_successfully
+      argus-broker:
+        condition: service_healthy
+      argus-redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -m, argus.probe, ready]
+
+  argus-migrate:
+    <<: *backend
+    restart: "no"
+    command: [alembic, upgrade, head]
+    environment:
+      <<: *db-env
+      ARGUS_DB_USER: argus_migrator
+      ARGUS_DB_PASSWORD: ${ARGUS_MIGRATION_PASSWORD:?Generate .env first}
+    networks: [data]
+    depends_on:
+      argus-db:
+        condition: service_healthy
+
+  argus-db:
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    restart: unless-stopped
+    mem_limit: ${ARGUS_DB_MEMORY:-768m}
+    cpus: ${ARGUS_CPU_LIMIT:-2.0}
+    stop_grace_period: 30s
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_DB: argus
+      POSTGRES_PASSWORD: ${ARGUS_DB_ADMIN_PASSWORD:?Generate .env first}
+      ARGUS_DB_PASSWORD: ${ARGUS_DB_PASSWORD:?Generate .env first}
+      ARGUS_MIGRATION_PASSWORD: ${ARGUS_MIGRATION_PASSWORD:?Generate .env first}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deployment/postgres/bootstrap.sql:/docker-entrypoint-initdb.d/10-argus.sql:ro
+    networks: [data]
+    healthcheck:
+      <<: *health
+      # TCP skips the temporary socket-only bootstrap server.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, argus]
+
+  argus-broker:
+    image: rabbitmq:4.2.9-alpine@sha256:260a1a45e055e8481ca5665bc4468e94b094200f6a58f11e3be0839adf702011
+    restart: unless-stopped
+    mem_limit: ${ARGUS_BROKER_MEMORY:-768m}
+    cpus: ${ARGUS_CPU_LIMIT:-2.0}
+    stop_grace_period: 30s
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    hostname: argus-broker
+    environment:
+      RABBITMQ_DEFAULT_USER: argus
+      RABBITMQ_DEFAULT_PASS: ${ARGUS_BROKER_PASSWORD:?Generate .env first}
+      RABBITMQ_DEFAULT_VHOST: argus
+    volumes:
+      - broker:/var/lib/rabbitmq
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+
+  argus-redis:
+    image: redis:8.6.9-alpine@sha256:3e3576123ca0856a7060fae01421178e45f9965ebff00b012a934b2f34995e00
+    <<: *app
+    user: redis
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, allkeys-lru]
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: [CMD, redis-cli, ping]
+
+  argus-worker:
+    <<: *backend
+    command: [celery, -A, argus.worker, worker, --loglevel=INFO, --concurrency=2, --hostname=argus@worker, --without-mingle, --without-gossip]
+    environment: *queue-env
+    networks: [data]
+    depends_on:
+      argus-broker:
+        condition: service_healthy
+      argus-redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD, celery, -A, argus.worker, inspect, ping, -d, argus@worker, --timeout=3]
+
+  argus-scheduler:
+    <<: *backend
+    command: [celery, -A, argus.worker, beat, --loglevel=INFO, --pidfile=/tmp/beat.pid, --schedule=/tmp/beat-schedule]
+    environment: *queue-env
+    networks: [data]
+    depends_on:
+      argus-worker:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -m, argus.probe, scheduler]
+
+volumes:
+  database:
+  broker:
+
+networks:
+  edge:
+  data:
+    internal: true

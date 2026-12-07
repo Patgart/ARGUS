@@ -1,0 +1,19 @@
+version = 1
+
+[[annotations]]
+path = ["**/*.md", "mkdocs.yml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "ARGUS contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = [".dockerignore", ".editorconfig", ".env.example", ".gitattributes", ".gitignore", ".github/**", "REUSE.toml", "apps/**", "compose*.yml", "deployment/**", "scripts/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "ARGUS contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = ["packages/connector-sdk/**", "packages/scanner-sdk/**", "packages/ai-sdk/**", "packages/api-clients/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "ARGUS contributors"
+SPDX-License-Identifier = "Apache-2.0"

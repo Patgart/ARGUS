@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+import json
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from time import perf_counter
+from typing import Literal
+from uuid import UUID, uuid4
+
+from fastapi import Depends, FastAPI, Request, Response
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel
+from starlette.middleware.base import RequestResponseEndpoint
+
+from argus import VERSION
+from argus.auth import require_role
+from argus.config import APISettings
+from argus.service import CheckState, Dependencies
+
+logger = logging.getLogger("uvicorn.error")
+
+
+class Health(BaseModel):
+    status: Literal["ok"] = "ok"
+
+
+class Readiness(BaseModel):
+    status: Literal["ready", "degraded"]
+    checks: dict[str, CheckState]
+
+
+class Version(BaseModel):
+    version: str = VERSION
+
+
+class SystemStatus(BaseModel):
+    version: str = VERSION
+    readiness: Readiness
+    scheduler_heartbeat: bool
+
+
+class IntegrationType(BaseModel):
+    id: str
+    name: str
+
+
+def create_app(settings: APISettings, services: Dependencies) -> FastAPI:
+    prefix = "/api/v1"
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            services.close()
+
+    app = FastAPI(
+        title="ARGUS API",
+        version=VERSION,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=f"{prefix}/openapi.json",
+        lifespan=lifespan,
+    )
+
+    @app.middleware("http")
+    async def correlate(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        started = perf_counter()
+        request_id = str(uuid4())
+        if value := request.headers.get("x-request-id"):
+            try:
+                request_id = str(UUID(value))
+            except ValueError:
+                pass
+        try:
+            response = await call_next(request)
+        except Exception as error:
+            logger.error(
+                json.dumps(
+                    {"event": "request_error", "id": request_id, "type": type(error).__name__}
+                )
+            )
+            response = JSONResponse(
+                {"detail": "Internal server error", "request_id": request_id}, status_code=500
+            )
+        response.headers["X-Request-ID"] = request_id
+        response.headers["Cache-Control"] = "no-store"
+        logger.info(
+            json.dumps(
+                {
+                    "event": "http_request",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "status": response.status_code,
+                    "duration_ms": round((perf_counter() - started) * 1000, 1),
+                }
+            )
+        )
+        return response
+
+    def get_readiness() -> Readiness:
+        checks = services.readiness()
+        return Readiness(
+            status="ready" if all(state == "ok" for state in checks.values()) else "degraded",
+            checks=checks,
+        )
+
+    @app.get(f"{prefix}/docs", include_in_schema=False)
+    def docs() -> HTMLResponse:
+        return get_swagger_ui_html(
+            openapi_url=f"{prefix}/openapi.json",
+            title="ARGUS API",
+            swagger_js_url="/docs-assets/swagger-ui-bundle.js",
+            swagger_css_url="/docs-assets/swagger-ui.css",
+            swagger_favicon_url="data:,",
+        )
+
+    @app.get(f"{prefix}/health")
+    def health() -> Health:
+        return Health()
+
+    @app.get(f"{prefix}/ready", responses={503: {"model": Readiness}})
+    def ready(response: Response) -> Readiness:
+        readiness = get_readiness()
+        if readiness.status == "degraded":
+            response.status_code = 503
+        return readiness
+
+    @app.get(f"{prefix}/version")
+    def version() -> Version:
+        return Version()
+
+    @app.get(
+        f"{prefix}/system/status", dependencies=[Depends(require_role(settings, "argus.admin"))]
+    )
+    def status() -> SystemStatus:
+        return SystemStatus(readiness=get_readiness(), scheduler_heartbeat=services.scheduler())
+
+    @app.get(f"{prefix}/integrations/types")
+    def integrations() -> list[IntegrationType]:
+        return []
+
+    return app

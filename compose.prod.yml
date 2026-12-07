@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+services:
+  argus-backend:
+    environment:
+      ARGUS_ENVIRONMENT: production
+      ARGUS_OIDC_ISSUER: ${ARGUS_OIDC_ISSUER:?Configure the HTTPS OIDC issuer}
+      ARGUS_OIDC_AUDIENCE: ${ARGUS_OIDC_AUDIENCE:?Configure the API audience}
+      ARGUS_OIDC_JWKS_URL: ${ARGUS_OIDC_JWKS_URL:?Configure the HTTPS JWKS URL}
+  argus-gateway:
+    restart: always

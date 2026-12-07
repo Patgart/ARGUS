@@ -1,0 +1,58 @@
+name: Software supply chain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "20 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install checksum-pinned Trivy
+        run: |
+          archive="$RUNNER_TEMP/trivy.tar.gz"
+          curl --fail --silent --show-error --location \
+            https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz \
+            --output "$archive"
+          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" trivy
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Scan tracked source for secrets
+        run: trivy fs --scanners secret --exit-code 1 .
+      - name: Review dependency licences
+        run: trivy fs --scanners license --severity HIGH,CRITICAL --exit-code 1 apps
+      - name: Build runtime images
+        run: |
+          sh scripts/init-env.sh
+          docker compose build argus-backend argus-frontend
+      - name: Generate CycloneDX SBOMs for runtime images
+        run: |
+          mkdir -p sbom
+          images=$(docker compose -f compose.yml -f deployment/compose/monitoring.yml --profile monitoring config --images | sort -u)
+          while IFS= read -r image; do
+            name=$(echo "$image" | cut -d @ -f 1 | tr '/:' '__')
+            trivy image --format cyclonedx --output "sbom/$name.cdx.json" "$image"
+          done <<< "$images"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: runtime-sboms
+          path: sbom/
+          if-no-files-found: error
+      - name: Scan runtime images
+        run: |
+          images=$(docker compose -f compose.yml -f deployment/compose/monitoring.yml --profile monitoring config --images | sort -u)
+          result=0
+          while IFS= read -r image; do
+            trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image" || result=1
+          done <<< "$images"
+          exit "$result"

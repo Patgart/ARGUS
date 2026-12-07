@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+modules:
+  readiness:
+    prober: http
+    timeout: 6s
+    http:
+      preferred_ip_protocol: ip4
+      follow_redirects: false
