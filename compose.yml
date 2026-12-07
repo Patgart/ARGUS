@@ -11,6 +11,7 @@ x-app: &app
   mem_limit: ${ARGUS_APP_MEMORY:-768m}
   cpus: ${ARGUS_CPU_LIMIT:-2.0}
   stop_grace_period: 30s
+  pids_limit: 256
 
 x-backend: &backend
   <<: *app
@@ -91,7 +92,7 @@ services:
         condition: service_healthy
     healthcheck:
       <<: *health
-      test: [CMD, python, -m, argus.probe, ready]
+      test: [CMD, python, -m, argus.probe, live]
 
   argus-migrate:
     <<: *backend
@@ -115,6 +116,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    pids_limit: 512
     environment:
       POSTGRES_DB: argus
       POSTGRES_PASSWORD: ${ARGUS_DB_ADMIN_PASSWORD:?Generate .env first}
@@ -138,6 +140,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    pids_limit: 512
     hostname: argus-broker
     environment:
       RABBITMQ_DEFAULT_USER: argus
@@ -154,7 +157,7 @@ services:
     image: redis:8.6.9-alpine@sha256:3e3576123ca0856a7060fae01421178e45f9965ebff00b012a934b2f34995e00
     <<: *app
     user: redis
-    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, allkeys-lru]
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, noeviction]
     networks: [data]
     healthcheck:
       <<: *health
