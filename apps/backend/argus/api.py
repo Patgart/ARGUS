@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -18,7 +17,7 @@ from argus.auth import Authenticator
 from argus.config import APISettings
 from argus.service import CheckState, Dependencies, ReadinessCache
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger("argus.api")
 
 
 class Health(BaseModel):
@@ -78,25 +77,29 @@ def create_app(settings: APISettings, services: Dependencies) -> FastAPI:
             response = await call_next(request)
         except Exception as error:
             logger.error(
-                json.dumps(
-                    {"event": "request_error", "id": request_id, "type": type(error).__name__}
-                )
+                "request_error",
+                extra={"fields": {"request_id": request_id, "error_type": type(error).__name__}},
             )
             response = JSONResponse(
                 {"detail": "Internal server error", "request_id": request_id}, status_code=500
             )
         response.headers["X-Request-ID"] = request_id
         response.headers["Cache-Control"] = "no-store"
+        route = request.scope.get("route")
+        principal = getattr(request.state, "principal", None)
         logger.info(
-            json.dumps(
-                {
-                    "event": "http_request",
+            "http_request",
+            extra={
+                "fields": {
                     "request_id": request_id,
                     "method": request.method,
+                    # The route template, never the raw path, so identifiers stay out of logs.
+                    "route": getattr(route, "path", None),
                     "status": response.status_code,
                     "duration_ms": round((perf_counter() - started) * 1000, 1),
+                    "principal": getattr(principal, "subject", None),
                 }
-            )
+            },
         )
         return response
 

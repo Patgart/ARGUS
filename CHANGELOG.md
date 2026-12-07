@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added JSON logging for API and workers with route templates instead of raw paths, security events for failed authentication, and an append-only audit trail for manual finding status changes (migration `0004_audit_event`).
 - Added the core data model for provenance, assets, findings and append-only evidence with a deterministic finding lifecycle (ADR 0004, proposed).
 - Added an outbound connection policy that blocks internal and metadata destinations unless explicitly allowed, applied to JWKS fetching (ADR 0003). An identity provider on a private address now needs `ARGUS_EGRESS_ALLOW_NETWORKS`.
 - Fixed the runtime database role lacking access to migrated tables; readiness now reports the schema revision.

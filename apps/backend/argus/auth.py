@@ -1,17 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from secrets import compare_digest
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from argus.config import APISettings
 from argus.egress import EgressDeniedError, EgressPolicy, resolve_destination
 
 bearer = HTTPBearer(auto_error=False)
+logger = logging.getLogger("argus.security")
 JWKS_RETRY_AFTER_SECONDS = 30
 
 
@@ -103,15 +105,26 @@ class Authenticator:
         )
 
     def require(self, role: str) -> Callable[..., Principal]:
-        def authorize(credentials: Credentials) -> Principal:
+        def authorize(request: Request, credentials: Credentials) -> Principal:
             if credentials is None:
                 raise HTTPException(
                     status_code=401,
                     detail="Valid bearer credentials required",
                     headers={"WWW-Authenticate": "Bearer"},
                 )
-            principal = self.authenticate(credentials.credentials)
+            try:
+                principal = self.authenticate(credentials.credentials)
+            except HTTPException as error:
+                logger.warning(
+                    "authentication_failed", extra={"fields": {"status": error.status_code}}
+                )
+                raise
+            request.state.principal = principal
             if role not in principal.roles:
+                logger.warning(
+                    "authorization_denied",
+                    extra={"fields": {"principal": principal.subject, "required_role": role}},
+                )
                 raise HTTPException(status_code=403, detail="Insufficient permissions")
             return principal
 

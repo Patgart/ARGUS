@@ -23,7 +23,8 @@ Branch `review/agent-02-initial-assessment`, published as `claude/project-thread
 - Implemented and verified: runtime database grants and schema-head readiness (`0002_runtime_grants`), coalesced readiness probes, gateway CSP, Permissions-Policy and rate limits, shared JWKS client with 503 on IdP outage, outbound connection policy (ADR 0003), multi-stage backend image, liveness container probe, Redis `noeviction`, process limits.
 - Implemented, design review required: core data model and finding lifecycle (ADR 0004 proposed, migration `0003_core_model`, `argus.domain`). No API endpoints or UI use it yet.
 - Backend: 123 tests passed with PostgreSQL integration tests enabled (Ruff and mypy clean). Frontend: lint, 4 Vitest tests and build passed. Compose development stack healthy at `0003_core_model`, Celery smoke passed, three Playwright tests passed against the development stack and against the production frontend image with the strict CSP.
-- Not verified by Agent 02: hosted GitHub workflows, Trivy image scans.
+- Second batch: Agent 01's image remediation (ARGUS-014) merged after review; JSON logging and append-only audit trail (ARGUS-024, migration `0004_audit_event`). Backend 130 tests passed with PostgreSQL; Compose stack healthy at `0004_audit_event`; worker and API emit JSON logs.
+- Not verified by Agent 02: hosted GitHub workflows, Trivy image scans, and building Agent 01's patched database and gateway images (package hosts blocked in Agent 02's environment).
 
 ## Open acceptance checks
 

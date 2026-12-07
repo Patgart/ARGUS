@@ -25,7 +25,7 @@
 | ARGUS-021 | P1 | Verified locally (Agent 02) | — | Backend runtime image without uv; Redis `noeviction`; API container probe uses `/health`; `pids_limit` everywhere; stack healthy |
 | ARGUS-022 | P1 | Planned (maintainer) | — | Workflows pass on GitHub; `main` protected with required checks; private vulnerability reporting enabled |
 | ARGUS-023 | P1 | Planned | ARGUS-021 | Application broker users have no tags and vhost-scoped permissions only |
-| ARGUS-024 | P1 | Planned | ARGUS-020 | JSON logs with timestamp and route; audited operations write `audit_event` atomically |
+| ARGUS-024 | P1 | Verified locally (Agent 02) | ARGUS-020 | JSON logs with timestamp and route; audited operations write `audit_event` atomically |
 | ARGUS-025 | P1 | Planned | ARGUS-020 | Job contract ADR (idempotency, acks_late, time limits, retries, routing) and conforming tasks |
 | ARGUS-026 | P1 | Planned | ARGUS-019, ARGUS-020 | SDK contracts define collection completeness, secret resolution, double scan-scope enforcement, AI locality without fallback |
 | ARGUS-027 | P1 | Planned | — | Scripted backup with automated restore test; rotation and upgrade runbooks |

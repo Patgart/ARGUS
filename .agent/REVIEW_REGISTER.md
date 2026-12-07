@@ -5,13 +5,13 @@ Central register of review findings. Details live in the linked reports. A findi
 | Finding | Severity | Category | Title | Status | Task | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | REV-DATABASE-001 | HIGH | DATABASE | Runtime role cannot access migrated objects | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
-| REV-ARCHITECTURE-001 | HIGH | ARCHITECTURE | Core data model undefined | REVIEW_REQUIRED (implemented; ADR 0002 proposed) | ARGUS-020 | agent-02-initial-review |
+| REV-ARCHITECTURE-001 | HIGH | ARCHITECTURE | Core data model undefined | REVIEW_REQUIRED (implemented; ADR 0004 proposed) | ARGUS-020 | agent-02-initial-review |
 | REV-SECURITY-010 | HIGH | SECURITY | No outbound connection policy | RESOLVED (verified locally, hosted CI pending) | ARGUS-019 | agent-02-initial-review |
 | REV-SECURITY-001 | MEDIUM | SECURITY | Readiness amplification | RESOLVED (verified locally, hosted CI pending) | ARGUS-016 | agent-02-initial-review |
 | REV-SECURITY-002 | MEDIUM | SECURITY | Gateway headers and rate limits | RESOLVED (verified locally, hosted CI pending) | ARGUS-017 | agent-02-initial-review |
 | REV-SECURITY-003 | MEDIUM | SECURITY | JWKS client behaviour | RESOLVED (verified locally, hosted CI pending) | ARGUS-018 | agent-02-initial-review |
 | REV-SECURITY-005 | MEDIUM | SECURITY | Broker administrator account used by apps | OPEN | ARGUS-023 | agent-02-initial-review |
-| REV-SECURITY-009 | MEDIUM | SECURITY | No audit logging | OPEN | ARGUS-024 | agent-02-initial-review |
+| REV-SECURITY-009 | MEDIUM | SECURITY | No audit logging | PARTIAL (audit trail and security events implemented and verified; no write API exists yet to call it) | ARGUS-024 | agent-02-initial-review |
 | REV-ARCHITECTURE-002 | MEDIUM | ARCHITECTURE | Job semantics undefined | OPEN | ARGUS-025 | agent-02-initial-review |
 | REV-DATABASE-002 | MEDIUM | DATABASE | No migration tests on PostgreSQL | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
 | REV-INFRASTRUCTURE-001 | MEDIUM | INFRASTRUCTURE | Single-stage backend image ships uv | RESOLVED (verified locally, hosted CI pending) | ARGUS-021 | agent-02-initial-review |
@@ -33,7 +33,7 @@ Central register of review findings. Details live in the linked reports. A findi
 | REV-TESTING-002 | LOW | TESTING | Auth negative tests | RESOLVED (verified locally, hosted CI pending) | ARGUS-018 | agent-02-initial-review |
 | REV-DEVSECOPS-002 | LOW | DEVSECOPS | No SAST or signing | OPEN | ARGUS-028 | agent-02-initial-review |
 | REV-LICENSING-002 | LOW | LICENSING | Redis licence election | OPEN | ARGUS-029 | agent-02-initial-review |
-| REV-OPERATIONS-002 | LOW | OPERATIONS | Unstructured logs | OPEN | ARGUS-024 | agent-02-initial-review |
+| REV-OPERATIONS-002 | LOW | OPERATIONS | Unstructured logs | RESOLVED (verified locally, hosted CI pending) | ARGUS-024 | agent-02-initial-review |
 | REV-SECURITY-008 | INFO | SECURITY | Public docs and readiness detail | OPEN | ARGUS-030 | agent-02-initial-review |
 | REV-ARCHITECTURE-004 | INFO | ARCHITECTURE | pgvector hard dependency | OPEN | — | agent-02-initial-review |
 | REV-INTELLIGENCE-001 | INFO | INTELLIGENCE | Version matching semantics | OPEN | ARGUS-006 | agent-02-initial-review |

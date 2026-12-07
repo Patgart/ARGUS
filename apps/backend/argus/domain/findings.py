@@ -7,13 +7,14 @@ database rather than trusted from the caller.
 """
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Connection, text
 
+from argus.domain.audit import Actor, AuditRecord, record_audit
 from argus.domain.lifecycle import (
     ActorKind,
     Completeness,
@@ -23,8 +24,10 @@ from argus.domain.lifecycle import (
     RunStatus,
     Status,
     Transition,
+    TransitionError,
     on_absent,
     on_detected,
+    on_manual,
 )
 
 SYSTEM_ACTOR = "argus.lifecycle"
@@ -115,6 +118,64 @@ def record_absence(
             {"status": transition.state.status.value, "at": observed_at, "id": finding_id},
         )
         _event(connection, finding_id, current.status.value, transition, run_id)
+    return transition
+
+
+def change_status(
+    connection: Connection,
+    finding_id: UUID,
+    target: Status,
+    actor: Actor,
+    justification: str,
+    request_id: UUID | None = None,
+) -> Transition:
+    """Apply a manual workflow change and audit it in the same transaction.
+
+    Refused changes are audited as ``denied`` and re-raised; the caller decides whether to
+    commit the denial record.
+    """
+    row = connection.execute(
+        text("SELECT status, confidence FROM finding WHERE id = :id FOR UPDATE"), {"id": finding_id}
+    ).one()
+    current = FindingState(*_state(row.status, row.confidence))
+    audit = AuditRecord(
+        actor=actor,
+        action="finding.status.change",
+        target_type="finding",
+        target_id=str(finding_id),
+        outcome="success",
+        request_id=request_id,
+        detail={"from": current.status.value, "to": target.value, "justification": justification},
+    )
+    try:
+        transition = on_manual(current, target, actor.kind, justification)
+    except TransitionError as error:
+        denied = replace(audit, outcome="denied", detail={**audit.detail, "error": str(error)})
+        record_audit(connection, denied)
+        raise
+    if transition.changed:
+        connection.execute(
+            text("UPDATE finding SET status = :status, status_changed_at = now() WHERE id = :id"),
+            {"status": transition.state.status.value, "id": finding_id},
+        )
+        connection.execute(
+            text(
+                """
+                INSERT INTO finding_event
+                  (finding_id, from_status, to_status, reason, actor_kind, actor_id)
+                VALUES (:finding, :from_status, :to_status, :reason, :actor_kind, :actor)
+                """
+            ),
+            {
+                "finding": finding_id,
+                "from_status": current.status.value,
+                "to_status": transition.state.status.value,
+                "reason": transition.reason,
+                "actor_kind": actor.kind.value,
+                "actor": actor.id,
+            },
+        )
+    record_audit(connection, audit)
     return transition
 
 
