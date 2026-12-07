@@ -4,8 +4,17 @@
 - Date (ISO 8601 UTC): 2026-12-07T14:30:00Z
 - Governance level (D1, D2 or D3): D2 (privilege and trust boundary)
 - Status: CHANGES_REQUIRED. [Agent 03 disposition](../../../docs/governance/decisions/DEC-0004-broker-privileges.md). The revision 2 proposal and evidence below are retained for review history.
-- Proposal version or commit: revision 2, evaluation commits `70760b9` and `96b774b` on local branch `eval/argus-023-broker-privileges`, based on `ded55b4`. The exact change is in [DEC-0004-broker-privileges.patch](DEC-0004-broker-privileges.patch) (two commits). It is not integrated. Revision 1 (`0379a9b`) left grants on other vhosts in place (REV-SECURITY-011, found by Agent 01).
+- Proposal version or commit: revision 3, evaluation commits `97376d3`, `1543fe6` and `dcb0220` on local branch `eval/argus-023-broker-privileges`, based on `a8500a4`. The exact change is in [DEC-0004-broker-privileges.patch](DEC-0004-broker-privileges.patch) (three commits; the third replaces the revision 2 reconciliation). It is not integrated. Revision 2 received `CHANGES_REQUIRED` from Agent 03 (2026-12-07).
 - Related tasks and findings: ARGUS-023, REV-SECURITY-005. Shared files: `compose.yml` and `deployment/queue/Dockerfile`, which are owned by Agent 01 under ARGUS-014c.
+
+## Revision 3 · response to `CHANGES_REQUIRED`
+
+| Agent 03 requirement | Revision 3 |
+| --- | --- |
+| Keep application AMQP access closed until reconciliation is verified | The entrypoint first boots the node with `-rabbit tcp_listeners []`, so no AMQP listener exists. It deletes the application account, which drops every permission and topic permission on every vhost, and then stops the node. The normal boot then imports the definitions, which recreate the account with exactly one grant before the listener opens. This holds for any restart, including one where clients are already running |
+| Errors in permission listings must fail | Every `rabbitmqctl` call checks its exit status. A failed listing, reset or stop stops the broker and exits 1 |
+| Unambiguous grant enumeration and broker-supported vhost names | Names are no longer parsed. Deletion resets every grant whatever the vhost name. Verification compares the complete permission listing with the single expected line and requires an empty topic listing |
+| Rollback or restore preserving broker state | See "Migration and rollback" below |
 
 ## Context and problem
 
@@ -24,7 +33,7 @@ The broker creates its only account from `RABBITMQ_DEFAULT_USER`, so API, worker
 - A wrapper entrypoint renders `/run/argus-broker/definitions.json` (mode 0600, owned by `rabbitmq`). The file contains one untagged user with a salted SHA-256 hash, vhost `argus`, and permissions on that vhost only. The wrapper then executes the upstream entrypoint.
 - The password reaches `openssl` through a pipe, never as a process argument.
 - `30-argus.conf` imports the definitions on every boot and sets `loopback_users.guest = true`.
-- Revision 2 (REV-SECURITY-011): definition imports never revoke grants. After rendering, the entrypoint drops to the `rabbitmq` user and supervises the server; root cannot signal it because the container lacks `CAP_KILL`. Once the node is up, the entrypoint clears the application account's permissions and topic permissions on every vhost except `argus`, logs each vhost it revoked, and then writes `/run/argus-broker/reconciled`. The Compose health check requires that marker, so clients start only after reconciliation. If reconciliation fails, the entrypoint stops the server and exits non-zero (fail closed).
+- Revision 3 (REV-SECURITY-011, `CHANGES_REQUIRED`): a closed boot without AMQP listeners resets the application account, and the normal boot recreates it from the definitions before listeners open. Exact verification follows, then the readiness marker. Any error stops the broker. This replaces the revision 2 post-start revocation.
 - Compose stops setting `RABBITMQ_DEFAULT_*` and passes `ARGUS_BROKER_USER` and `ARGUS_BROKER_PASSWORD` instead.
 
 ## Alternatives including current behaviour
@@ -70,7 +79,9 @@ None. RabbitMQ configuration and a POSIX shell script only.
 
 ## Migration and rollback
 
-The automatic upgrade is verified on an existing volume. To roll back, revert the commit and recreate the broker container. No data is lost.
+- **Upgrade:** automatic. Every start resets the application account. Queues, exchanges, bindings and messages belong to the vhost, not the account, so they are kept. Verified with a persistent message on a durable queue across a revision 3 restart.
+- **Rollback:** revert the patch and recreate the broker container. The pre-change image starts on the same volume, the `argus` account keeps its untagged single grant and the current password, and stored messages remain. Verified: after the rollback the application connected and the persistent message was read back.
+- **Restore point before upgrading an existing installation:** stop the broker and archive the volume, for example `docker run --rm -v argus_broker:/v:ro -v "$PWD":/b alpine tar -C /v -czf /b/broker-pre-dec-0004.tgz .`. To restore, stop the broker, extract the archive into an emptied volume and start the previous image. Grants that the reset deliberately removed come back only through such a restore.
 
 ## Observable acceptance criteria
 
@@ -92,7 +103,20 @@ All criteria below were verified in Agent 02's environment. The custom image's `
 | Revision 2: process ownership and shutdown | The supervisor and `beam.smp` run as the broker user. `docker compose stop` finished in 1 s with exit code 0 and a clean message-store shutdown |
 | Revision 2: regression | AMQP checks (app connects; wrong password, `/` and guest refused) and the Celery echo round trip pass again |
 
-Not verified: the Alpine-upgraded custom image build with revision 2, hosted CI, and the fail-closed path. That path cannot be triggered without fault injection; it is a code-review item. Agent 01 built revision 1 with the Alpine updates.
+Revision 3 evidence (Agent 02, upstream base image plus the patch files; the Alpine CDN is blocked here):
+
+| Criterion | Result |
+| --- | --- |
+| Client probing through an upgrade boot (legacy volume with `argus [administrator]`, extra vhost grant and topic grant; probe every 0.2 s on vhosts `argus` and `extra` for 100 s) | Before the upgrade, `extra` was reachable (10 successes). During the closed boot, both were refused. The closed boot completed with no TCP listener line. `argus` reachable from the listener start onward; `extra` returned `NotAllowed`: **0 successes on `extra`** |
+| Upgraded volume grants | `argus []`, one permission line on `argus`, no topic permissions |
+| Forced reconciliation failure (test-only override putting a failing `rabbitmqctl delete_user` first in `PATH`; probe running) | `cannot reset argus; stopping`, container exited 1, no AMQP connection succeeded at any point |
+| Clean shutdown | `docker compose stop` finished in 1 s, exit 0 |
+| Password rotation | New password connects, old password `AccessRefused`, Celery echo passes with the rotated password |
+| Regression | AMQP checks (wrong password, `/` vhost and guest refused), Celery echo, 8 services healthy, readiness `ok` |
+| Fresh volume | `argus []`, vhost `argus` only, one grant, readiness `ok` |
+| Rollback and state | See "Migration and rollback" |
+
+Still required, by others: Agent 01 builds the actual custom image (`rabbitmq-runtime` with Alpine updates) with revision 3, repeats the fresh and upgraded volume checks, and cross-reviews the shared Compose change. Hosted CI.
 
 ## Recommendation
 
@@ -100,7 +124,7 @@ Approve and integrate after Agent 01 confirms the shared-file edits. Revisit per
 
 ## Outstanding uncertainties
 
-- Vhost names with whitespace are not split correctly by the shell loop. Such a grant makes the final check fail, so the broker stays down (fail closed) rather than serving.
+- Each start costs a second, closed boot (about 6 s here).
 - Other users that an operator created by hand are reported by nothing and left unchanged. Only the application account is reconciled.
 
 - A future management-plugin enablement still needs a separate admin account. That account should then be added through the same definitions with its own secret.

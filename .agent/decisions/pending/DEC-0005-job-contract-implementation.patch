@@ -1,0 +1,720 @@
+From 16e191c7935df33b01cf640af820ab9673c0502353b728d9cde2ed7d5765e796 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 15:03:15 +0000
+Subject: [PATCH 1/2] feat(jobs): implement the background job contract on
+ PostgreSQL
+
+Isolated synthetic implementation of ADR 0005 under DEC-0005
+(APPROVED_WITH_CONDITIONS). Migration 0006_job_run stores job keys, fencing
+attempts, database-clock leases, opaque checkpoints and the owned collection
+run. argus.jobcontract claims, fences, renews, checkpoints, releases,
+completes and fails jobs, and logs only key digests. Celery acknowledges
+late, rejects on worker loss, prefetches one task, applies default time
+limits and routes tasks to fixed queues while still draining the legacy
+queue.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VzcakMfemb8ptRaiLXDRw7
+---
+ apps/backend/argus/jobcontract.py             | 303 ++++++++++++++++++
+ apps/backend/argus/jobs.py                    |  20 ++
+ .../migrations/versions/0006_job_run.py       |  53 +++
+ apps/backend/tests/test_jobcontract_db.py     | 199 ++++++++++++
+ apps/backend/tests/test_jobs_config.py        |  25 ++
+ compose.yml                                   |   2 +-
+ 6 files changed, 601 insertions(+), 1 deletion(-)
+ create mode 100644 apps/backend/argus/jobcontract.py
+ create mode 100644 apps/backend/migrations/versions/0006_job_run.py
+ create mode 100644 apps/backend/tests/test_jobcontract_db.py
+ create mode 100644 apps/backend/tests/test_jobs_config.py
+
+diff --git a/apps/backend/argus/jobcontract.py b/apps/backend/argus/jobcontract.py
+new file mode 100644
+index 0000000..f3b698d
+--- /dev/null
++++ b/apps/backend/argus/jobcontract.py
+@@ -0,0 +1,303 @@
++# SPDX-License-Identifier: AGPL-3.0-only
++"""Background job contract (ADR 0005, DEC-0005).
++
++PostgreSQL, not the broker, decides whether a delivery may run and whether its writes may
++commit. Deliveries are at least once. Each delivery claims the job's key in its own
++transaction and receives a fencing token (the attempt number). Every later write by that
++delivery runs in a transaction that first calls :func:`fence`, which locks the job row and
++refuses the write if a newer attempt took over or the lease expired. All times come from the
++database clock.
++"""
++
++import hashlib
++import json
++import logging
++from collections.abc import Callable
++from dataclasses import dataclass
++from datetime import timedelta
++from typing import Any
++from uuid import UUID
++
++from sqlalchemy import Connection, Engine, text
++
++logger = logging.getLogger("argus.jobs")
++
++DEFAULT_LEASE = timedelta(seconds=120)
++DEFAULT_MAX_ATTEMPTS = 5
++
++
++class TransientJobError(Exception):
++    """A failure that may succeed on a later attempt (network, broker, serialisation)."""
++
++
++class PermanentJobError(Exception):
++    """A failure that no retry can fix (validation, authorisation, egress denial)."""
++
++
++class LeaseHeld(Exception):
++    """Another delivery holds a live lease. Keep this delivery and retry it later."""
++
++    def __init__(self, retry_after: float) -> None:
++        super().__init__("job lease is held by another delivery")
++        self.retry_after = retry_after
++
++
++class Fenced(Exception):
++    """This attempt was superseded or its lease expired. Its writes must not commit."""
++
++
++@dataclass(frozen=True)
++class Claim:
++    job_id: UUID
++    attempt: int
++    key_digest: str
++
++
++def key_digest(job_key: str) -> str:
++    """Return the log-safe digest of a job key. Keys can embed provider state."""
++    return hashlib.sha256(job_key.encode()).hexdigest()[:16]
++
++
++def claim(
++    connection: Connection,
++    job_key: str,
++    task: str,
++    *,
++    lease: timedelta = DEFAULT_LEASE,
++    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
++) -> Claim | None:
++    """Claim a job for this delivery. Run in its own transaction and commit immediately.
++
++    Returns ``None`` when the job is already finished, including when this claim exhausted the
++    attempt budget. Raises :class:`LeaseHeld` while another attempt's lease is live.
++    """
++    digest = key_digest(job_key)
++    row = connection.execute(
++        text(
++            """
++            INSERT INTO job_run (job_key, task, max_attempts, lease_expires_at)
++            VALUES (:key, :task, :max, clock_timestamp() + :lease)
++            ON CONFLICT (job_key) DO NOTHING
++            RETURNING id, attempt
++            """
++        ),
++        {"key": job_key, "task": task, "max": max_attempts, "lease": lease},
++    ).one_or_none()
++    if row is not None:
++        _log(digest, task, row.attempt, "claimed")
++        return Claim(row.id, row.attempt, digest)
++
++    current = connection.execute(
++        text(
++            """
++            SELECT id, state, attempt, max_attempts,
++                   EXTRACT(EPOCH FROM lease_expires_at - clock_timestamp()) AS remaining
++            FROM job_run WHERE job_key = :key FOR UPDATE
++            """
++        ),
++        {"key": job_key},
++    ).one()
++    if current.state != "running":
++        _log(digest, task, current.attempt, "duplicate_delivery_ignored")
++        return None
++    if current.remaining > 0:
++        raise LeaseHeld(float(current.remaining))
++    if current.attempt >= current.max_attempts:
++        connection.execute(
++            text(
++                "UPDATE job_run SET state = 'failed', error_summary = 'attempt budget exhausted',"
++                " updated_at = clock_timestamp() WHERE id = :id"
++            ),
++            {"id": current.id},
++        )
++        _log(digest, task, current.attempt, "attempts_exhausted")
++        return None
++    attempt: int = connection.execute(
++        text(
++            """
++            UPDATE job_run SET attempt = attempt + 1, lease_expires_at = clock_timestamp() + :lease,
++                   updated_at = clock_timestamp()
++            WHERE id = :id RETURNING attempt
++            """
++        ),
++        {"id": current.id, "lease": lease},
++    ).scalar_one()
++    _log(digest, task, attempt, "taken_over")
++    return Claim(current.id, attempt, digest)
++
++
++def fence(connection: Connection, job: Claim) -> None:
++    """Lock the job row and refuse to continue unless this attempt still owns a live lease.
++
++    Call first in every transaction that writes domain data, checkpoints or job state, so
++    that the check and the writes commit or roll back together.
++    """
++    owned = connection.execute(
++        text(
++            """
++            SELECT attempt = :attempt AND state = 'running'
++                   AND lease_expires_at > clock_timestamp()
++            FROM job_run WHERE id = :id FOR UPDATE
++            """
++        ),
++        {"id": job.job_id, "attempt": job.attempt},
++    ).scalar_one()
++    if not owned:
++        raise Fenced(f"attempt {job.attempt} no longer owns the job")
++
++
++def renew(connection: Connection, job: Claim, lease: timedelta = DEFAULT_LEASE) -> None:
++    fence(connection, job)
++    connection.execute(
++        text(
++            "UPDATE job_run SET lease_expires_at = clock_timestamp() + :lease,"
++            " updated_at = clock_timestamp() WHERE id = :id"
++        ),
++        {"id": job.job_id, "lease": lease},
++    )
++
++
++def load_checkpoint(connection: Connection, job: Claim) -> Any:
++    return connection.execute(
++        text("SELECT checkpoint FROM job_run WHERE id = :id"), {"id": job.job_id}
++    ).scalar_one()
++
++
++def save_checkpoint(connection: Connection, job: Claim, checkpoint: Any) -> None:
++    """Persist opaque provider state with the domain writes of the same transaction."""
++    fence(connection, job)
++    connection.execute(
++        text(
++            "UPDATE job_run SET checkpoint = CAST(:state AS jsonb), updated_at = clock_timestamp()"
++            " WHERE id = :id"
++        ),
++        {"id": job.job_id, "state": _json(checkpoint)},
++    )
++
++
++def collection_run(connection: Connection, job: Claim, source_id: UUID) -> UUID:
++    """Return the job's collection run, creating it on the first attempt (ADR 0005 rule 4)."""
++    fence(connection, job)
++    existing: UUID | None = connection.execute(
++        text("SELECT collection_run_id FROM job_run WHERE id = :id"), {"id": job.job_id}
++    ).scalar_one()
++    if existing is not None:
++        return existing
++    run_id: UUID = connection.execute(
++        text(
++            "INSERT INTO collection_run (source_instance_id, started_at)"
++            " VALUES (:source, clock_timestamp()) RETURNING id"
++        ),
++        {"source": source_id},
++    ).scalar_one()
++    connection.execute(
++        text("UPDATE job_run SET collection_run_id = :run WHERE id = :id"),
++        {"run": run_id, "id": job.job_id},
++    )
++    return run_id
++
++
++def release(connection: Connection, job: Claim, summary: str) -> None:
++    """End this attempt after a transient error so that a redelivery can take over now."""
++    fence(connection, job)
++    connection.execute(
++        text(
++            "UPDATE job_run SET lease_expires_at = clock_timestamp(), error_summary = :summary,"
++            " updated_at = clock_timestamp() WHERE id = :id"
++        ),
++        {"id": job.job_id, "summary": _summary(summary)},
++    )
++    _log(job.key_digest, None, job.attempt, "released")
++
++
++def complete(connection: Connection, job: Claim) -> None:
++    fence(connection, job)
++    _finish(connection, job, "succeeded", None)
++
++
++def fail(connection: Connection, job: Claim, summary: str) -> None:
++    """Fail the job permanently. A collection run it owns is closed as failed/unknown."""
++    fence(connection, job)
++    connection.execute(
++        text(
++            """
++            UPDATE collection_run SET status = 'failed', completeness = 'unknown',
++                   finished_at = clock_timestamp(), error_summary = :summary
++            WHERE id = (SELECT collection_run_id FROM job_run WHERE id = :id)
++              AND status = 'running'
++            """
++        ),
++        {"id": job.job_id, "summary": _summary(summary)},
++    )
++    _finish(connection, job, "failed", summary)
++
++
++def _finish(connection: Connection, job: Claim, state: str, summary: str | None) -> None:
++    connection.execute(
++        text(
++            "UPDATE job_run SET state = :state, error_summary = :summary,"
++            " updated_at = clock_timestamp() WHERE id = :id"
++        ),
++        {"id": job.job_id, "state": state, "summary": _summary(summary) if summary else None},
++    )
++    _log(job.key_digest, None, job.attempt, state)
++
++
++def _summary(summary: str) -> str:
++    # Error summaries are stored and shown to operators: keep them short and single-line.
++    return " ".join(summary.split())[:500]
++
++
++def _json(value: Any) -> str:
++    return json.dumps(value, allow_nan=False, separators=(",", ":"), sort_keys=True)
++
++
++def _log(digest: str, task: str | None, attempt: int, outcome: str) -> None:
++    fields: dict[str, Any] = {"job": digest, "attempt": attempt, "outcome": outcome}
++    if task is not None:
++        fields["task"] = task
++    logger.info("job %s", outcome, extra={"fields": fields})
++
++
++def execute(
++    engine: Engine,
++    task: str,
++    job_key: str,
++    work: Callable[[Engine, Claim], None],
++    *,
++    lease: timedelta = DEFAULT_LEASE,
++    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
++) -> str:
++    """Run one delivery of a job under the contract and return its outcome.
++
++    ``work`` must open its own transactions, call :func:`fence` (directly or through the
++    helpers above) before writing, and call :func:`complete` in the transaction that commits
++    its final domain writes. :class:`LeaseHeld` and :class:`TransientJobError` propagate so
++    that the transport keeps or re-queues the delivery; every other error is permanent.
++    """
++    with engine.begin() as connection:
++        job = claim(connection, job_key, task, lease=lease, max_attempts=max_attempts)
++    if job is None:
++        return "ignored"
++    try:
++        work(engine, job)
++    except Fenced:
++        _log(job.key_digest, task, job.attempt, "fenced")
++        return "fenced"
++    except TransientJobError as error:
++        _settle(engine, job, release, f"{type(error).__name__}: {error}")
++        raise
++    except Exception as error:  # noqa: BLE001 - anything unclassified is permanent
++        _settle(engine, job, fail, f"{type(error).__name__}: {error}")
++        return "failed"
++    return "completed"
++
++
++def _settle(
++    engine: Engine, job: Claim, action: Callable[[Connection, Claim, str], None], summary: str
++) -> None:
++    try:
++        with engine.begin() as connection:
++            action(connection, job, summary)
++    except Fenced:
++        _log(job.key_digest, None, job.attempt, "fenced")
+diff --git a/apps/backend/argus/jobs.py b/apps/backend/argus/jobs.py
+index 164e1a9..a3b01ba 100644
+--- a/apps/backend/argus/jobs.py
++++ b/apps/backend/argus/jobs.py
+@@ -5,6 +5,13 @@ from redis import Redis
+ from argus.config import QueueSettings
+ 
+ HEARTBEAT_KEY = "argus:beat:heartbeat"
++CONTROL_QUEUE = "argus.control"
++INGEST_QUEUE = "argus.ingest"
++ANALYSIS_QUEUE = "argus.analysis"
++# Celery's default queue. Workers keep draining it until no producer from before the queue
++# cutover can still publish there (ADR 0005, DEC-0005 rollback).
++LEGACY_QUEUE = "celery"
++WORKER_QUEUES = (CONTROL_QUEUE, INGEST_QUEUE, ANALYSIS_QUEUE, LEGACY_QUEUE)
+ 
+ 
+ def create_cache(settings: QueueSettings) -> Redis:
+@@ -23,6 +30,19 @@ def create_celery(settings: QueueSettings) -> Celery:
+         broker_connection_timeout=2,
+         task_publish_retry=False,
+         result_expires=60,
++        # ADR 0005 rules 1, 5 and 7: at-least-once delivery, bounded time, fixed routing.
++        task_acks_late=True,
++        task_reject_on_worker_lost=True,
++        worker_prefetch_multiplier=1,
++        task_soft_time_limit=60,
++        task_time_limit=90,
++        task_default_queue=CONTROL_QUEUE,
++        task_routes={
++            "argus.system.*": {"queue": CONTROL_QUEUE},
++            "argus.scheduler.*": {"queue": CONTROL_QUEUE},
++            "argus.ingest.*": {"queue": INGEST_QUEUE},
++            "argus.analysis.*": {"queue": ANALYSIS_QUEUE},
++        },
+         beat_schedule={
+             "scheduler-heartbeat": {"task": "argus.scheduler.heartbeat", "schedule": 15.0}
+         },
+diff --git a/apps/backend/migrations/versions/0006_job_run.py b/apps/backend/migrations/versions/0006_job_run.py
+new file mode 100644
+index 0000000..ba2f0b1
+--- /dev/null
++++ b/apps/backend/migrations/versions/0006_job_run.py
+@@ -0,0 +1,53 @@
++"""Durable job state for the background job contract (ADR 0005)."""
++
++# SPDX-License-Identifier: AGPL-3.0-only
++import sqlalchemy as sa
++from alembic import op
++from sqlalchemy.dialects import postgresql
++
++from argus.schema import grant_statement, revoke_statement
++
++revision = "0006_job_run"
++down_revision = "0005_finding_decided_at"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.create_table(
++        "job_run",
++        sa.Column("id", sa.Uuid, primary_key=True, server_default=sa.text("gen_random_uuid()")),
++        # Trigger-scoped idempotency key (ADR 0005 rule 2). Never logged in clear text.
++        sa.Column("job_key", sa.Text, nullable=False, unique=True),
++        sa.Column("task", sa.Text, nullable=False),
++        sa.Column("state", sa.Text, nullable=False, server_default="running"),
++        # Fencing token: incremented by every takeover (ADR 0005 rule 3).
++        sa.Column("attempt", sa.Integer, nullable=False, server_default="1"),
++        sa.Column("max_attempts", sa.Integer, nullable=False),
++        sa.Column("lease_expires_at", sa.DateTime(timezone=True), nullable=False),
++        sa.Column("collection_run_id", sa.Uuid, sa.ForeignKey("collection_run.id")),
++        # Opaque provider state such as cursors. Stays in PostgreSQL, never in broker payloads.
++        sa.Column("checkpoint", postgresql.JSONB),
++        sa.Column("error_summary", sa.Text),
++        sa.Column(
++            "created_at",
++            sa.DateTime(timezone=True),
++            nullable=False,
++            server_default=sa.text("now()"),
++        ),
++        sa.Column(
++            "updated_at",
++            sa.DateTime(timezone=True),
++            nullable=False,
++            server_default=sa.text("now()"),
++        ),
++        sa.CheckConstraint("state IN ('running', 'succeeded', 'failed')", name="ck_job_state"),
++        sa.CheckConstraint("attempt >= 1 AND attempt <= max_attempts", name="ck_job_attempt"),
++    )
++    op.create_index("ix_job_run_state_lease", "job_run", ["state", "lease_expires_at"])
++    op.execute(grant_statement("job_run", ["SELECT", "INSERT", "UPDATE"]))
++
++
++def downgrade() -> None:
++    op.execute(revoke_statement("job_run"))
++    op.drop_table("job_run")
+diff --git a/apps/backend/tests/test_jobcontract_db.py b/apps/backend/tests/test_jobcontract_db.py
+new file mode 100644
+index 0000000..9749363
+--- /dev/null
++++ b/apps/backend/tests/test_jobcontract_db.py
+@@ -0,0 +1,199 @@
++# SPDX-License-Identifier: AGPL-3.0-only
++"""Background job contract against PostgreSQL as the runtime role (ADR 0005, DEC-0005)."""
++
++import logging
++import time
++from collections.abc import Iterator
++from datetime import timedelta
++from uuid import UUID
++
++import pytest
++from sqlalchemy import Connection, Engine, create_engine, text
++
++from argus.config import DatabaseSettings
++from argus.jobcontract import (
++    Claim,
++    Fenced,
++    LeaseHeld,
++    TransientJobError,
++    claim,
++    collection_run,
++    complete,
++    execute,
++    fail,
++    fence,
++    load_checkpoint,
++    release,
++    renew,
++    save_checkpoint,
++)
++from tests.postgres import Cluster, alembic
++
++SHORT = timedelta(milliseconds=200)
++CURSOR = "cursor-synthetic-0001"
++KEY = f"ingest:fixture-source:scope-a:{CURSOR}:2026-12-07T00:00Z"
++
++
++@pytest.fixture
++def engine(cluster: Cluster, monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
++    alembic(cluster, monkeypatch, upgrade="head")
++    for key, value in cluster.env("argus").items():
++        monkeypatch.setenv(key, value)
++    engine = create_engine(DatabaseSettings().url)  # type: ignore[call-arg]
++    yield engine
++    engine.dispose()
++
++
++def take(engine: Engine, key: str = KEY, **options: object) -> Claim | None:
++    with engine.begin() as c:
++        return claim(c, key, "argus.ingest.fixture", **options)  # type: ignore[arg-type]
++
++
++def expire() -> None:
++    time.sleep(SHORT.total_seconds() + 0.1)
++
++
++def job(c: Connection, key: str = KEY) -> tuple[str, int, str | None]:
++    row = c.execute(
++        text("SELECT state, attempt, error_summary FROM job_run WHERE job_key = :k"), {"k": key}
++    ).one()
++    return row.state, row.attempt, row.error_summary
++
++
++def source(engine: Engine) -> UUID:
++    with engine.begin() as c:
++        value: UUID = c.execute(
++            text("INSERT INTO source_instance (kind, name) VALUES ('fixture', 'jobs') RETURNING id")
++        ).scalar_one()
++    return value
++
++
++def test_duplicate_delivery_and_independent_triggers(engine: Engine) -> None:
++    first = take(engine)
++    assert first is not None and first.attempt == 1
++    with engine.begin() as c:
++        complete(c, first)
++    assert take(engine) is None  # duplicate delivery of a completed job is a no-op
++    # A later scheduled collection from the same cursor has its own trigger and key.
++    later = take(engine, KEY.replace("2026-12-07", "2026-12-08"))
++    assert later is not None and later.attempt == 1
++
++
++def test_redelivery_during_a_live_lease_is_kept_for_later(engine: Engine) -> None:
++    owner = take(engine)
++    assert owner is not None
++    with pytest.raises(LeaseHeld) as held:
++        take(engine)
++    assert 0 < held.value.retry_after <= 120
++    with engine.begin() as c:
++        assert job(c) == ("running", 1, None)  # the redelivery changed nothing
++        renew(c, owner)
++        complete(c, owner)
++
++
++def test_superseded_and_expired_attempts_cannot_write(engine: Engine) -> None:
++    stale = take(engine, lease=SHORT)
++    assert stale is not None
++    with engine.begin() as c:
++        save_checkpoint(c, stale, {"cursor": CURSOR})
++    expire()
++    # Expired but not yet taken over: still fenced.
++    with pytest.raises(Fenced), engine.begin() as c:
++        complete(c, stale)
++    current = take(engine)
++    assert current is not None and current.attempt == 2
++    for action in (
++        lambda c: complete(c, stale),
++        lambda c: fail(c, stale, "late failure"),
++        lambda c: release(c, stale, "late release"),
++        lambda c: save_checkpoint(c, stale, {"cursor": "late"}),
++        lambda c: renew(c, stale),
++    ):
++        with pytest.raises(Fenced), engine.begin() as c:
++            action(c)
++    # A domain write after the fence in the same transaction rolls back with it.
++    with pytest.raises(Fenced), engine.begin() as c:
++        fence(c, stale)
++        c.execute(text("INSERT INTO asset (display_name) VALUES ('must-not-exist')"))
++    with engine.begin() as c:
++        assert c.execute(text("SELECT count(*) FROM asset")).scalar_one() == 0
++        assert job(c) == ("running", 2, None)
++        assert load_checkpoint(c, current) == {"cursor": CURSOR}
++        complete(c, current)
++
++
++def test_repeated_worker_loss_stops_within_the_attempt_budget(engine: Engine) -> None:
++    attempts = []
++    while (lost := take(engine, lease=SHORT, max_attempts=3)) is not None:
++        attempts.append(lost.attempt)  # the worker dies without writing anything
++        expire()
++    assert attempts == [1, 2, 3]
++    with engine.begin() as c:
++        assert job(c) == ("failed", 3, "attempt budget exhausted")
++    assert take(engine) is None
++
++
++def test_collection_run_is_stable_across_attempts_and_closed_on_failure(engine: Engine) -> None:
++    source_id = source(engine)
++    first = take(engine, lease=SHORT)
++    assert first is not None
++    with engine.begin() as c:
++        run = collection_run(c, first, source_id)
++    expire()
++    second = take(engine)
++    assert second is not None
++    with engine.begin() as c:
++        assert collection_run(c, second, source_id) == run
++        fail(c, second, "provider rejected the request")
++        row = c.execute(
++            text("SELECT status, completeness FROM collection_run WHERE id = :id"), {"id": run}
++        ).one()
++    assert tuple(row) == ("failed", "unknown")  # can never resolve findings (ADR 0004)
++
++
++def test_execute_classifies_errors(engine: Engine) -> None:
++    def transient(_: Engine, __: Claim) -> None:
++        raise TransientJobError("connection reset by synthetic peer")
++
++    with pytest.raises(TransientJobError):
++        execute(engine, "argus.ingest.fixture", KEY, transient)
++    retry = take(engine)  # the released lease lets the redelivery take over at once
++    assert retry is not None and retry.attempt == 2
++    with engine.begin() as c:
++        release(c, retry, "handing back")
++
++    def permanent(_: Engine, __: Claim) -> None:
++        raise ValueError("synthetic validation error\nwith a second line")
++
++    assert execute(engine, "argus.ingest.fixture", KEY, permanent) == "failed"
++    with engine.begin() as c:
++        assert job(c) == ("failed", 3, "ValueError: synthetic validation error with a second line")
++    assert execute(engine, "argus.ingest.fixture", KEY, permanent) == "ignored"
++
++    def works(e: Engine, j: Claim) -> None:
++        with e.begin() as c:
++            complete(c, j)
++
++    other = KEY + ":works"
++    assert execute(engine, "argus.ingest.fixture", other, works) == "completed"
++
++
++def test_job_logs_carry_no_keys_or_cursors(
++    engine: Engine, caplog: pytest.LogCaptureFixture
++) -> None:
++    caplog.set_level(logging.INFO, logger="argus.jobs")
++    first = take(engine, lease=SHORT)
++    assert first is not None
++    with engine.begin() as c:
++        save_checkpoint(c, first, {"cursor": CURSOR})
++    expire()
++    second = take(engine)
++    assert second is not None
++    with engine.begin() as c:
++        complete(c, second)
++    take(engine)
++    assert len(caplog.records) >= 4
++    for record in caplog.records:
++        rendered = record.getMessage() + repr(getattr(record, "fields", {}))
++        assert CURSOR not in rendered and KEY not in rendered
++        assert getattr(record, "fields", {}).get("job") == first.key_digest
+diff --git a/apps/backend/tests/test_jobs_config.py b/apps/backend/tests/test_jobs_config.py
+new file mode 100644
+index 0000000..0b91243
+--- /dev/null
++++ b/apps/backend/tests/test_jobs_config.py
+@@ -0,0 +1,25 @@
++# SPDX-License-Identifier: AGPL-3.0-only
++"""Celery settings required by the job contract (ADR 0005)."""
++
++from pydantic import SecretStr
++
++from argus.config import QueueSettings
++from argus.jobs import CONTROL_QUEUE, LEGACY_QUEUE, WORKER_QUEUES, create_celery
++
++
++def test_delivery_limits_and_routes() -> None:
++    settings = QueueSettings(broker_password=SecretStr("synthetic"))  # type: ignore[call-arg]
++    conf = create_celery(settings).conf
++    assert conf.task_acks_late and conf.task_reject_on_worker_lost
++    assert conf.worker_prefetch_multiplier == 1
++    assert (conf.task_soft_time_limit, conf.task_time_limit) == (60, 90)
++    assert conf.task_default_queue == CONTROL_QUEUE
++    router = create_celery(settings).amqp.router
++    for name, queue in (
++        ("argus.system.echo", "argus.control"),
++        ("argus.scheduler.heartbeat", "argus.control"),
++        ("argus.ingest.fixture", "argus.ingest"),
++        ("argus.analysis.fixture", "argus.analysis"),
++    ):
++        assert router.route({}, name)["queue"].name == queue
++    assert LEGACY_QUEUE in WORKER_QUEUES  # drains messages published before the cutover
+diff --git a/compose.yml b/compose.yml
+index eeeca7c..2904647 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -177,7 +177,7 @@ services:
+ 
+   argus-worker:
+     <<: *backend
+-    command: [celery, -A, argus.worker, worker, --loglevel=INFO, --concurrency=2, --hostname=argus@worker, --without-mingle, --without-gossip]
++    command: [celery, -A, argus.worker, worker, --loglevel=INFO, --concurrency=2, --hostname=argus@worker, --without-mingle, --without-gossip, --queues=argus.control,argus.ingest,argus.analysis,celery]
+     environment: *queue-env
+     networks: [data]
+     depends_on:
+-- 
+2.43.0
+
+
+From 2ea25a572397f2f5b6c8c21f68c89f4ea0ee4e6bafaee75c31a9ca1e2d9bf2ea Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 15:06:34 +0000
+Subject: [PATCH 2/2] fix(compose): quote the worker queue list so YAML keeps
+ it one argument
+
+Found by the queue cutover drill: in a flow sequence the commas split the
+option into several arguments and the worker refused to start.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VzcakMfemb8ptRaiLXDRw7
+---
+ compose.yml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/compose.yml b/compose.yml
+index 2904647..d06ff57 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -177,7 +177,7 @@ services:
+ 
+   argus-worker:
+     <<: *backend
+-    command: [celery, -A, argus.worker, worker, --loglevel=INFO, --concurrency=2, --hostname=argus@worker, --without-mingle, --without-gossip, --queues=argus.control,argus.ingest,argus.analysis,celery]
++    command: [celery, -A, argus.worker, worker, --loglevel=INFO, --concurrency=2, --hostname=argus@worker, --without-mingle, --without-gossip, "--queues=argus.control,argus.ingest,argus.analysis,celery"]
+     environment: *queue-env
+     networks: [data]
+     depends_on:
+-- 
+2.43.0
+

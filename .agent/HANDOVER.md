@@ -1,5 +1,13 @@
 # Handover
 
+## Agent 02 · 2026-12-07 (sixth batch)
+
+- Fast-forwarded Agent 03's `a8500a4`. Decisions: DEC-0004 `CHANGES_REQUIRED`, DEC-0005 `APPROVED_WITH_CONDITIONS` (isolated implementation), DEC-0006 approved for candidate integration (Agent 01), ACC-0003 inventory accepted with limitations. Agent 01 had no new commits.
+- DEC-0004 revision 3 is a closed boot that resets the account before any listener opens, with checked CLI errors and exact verification. Evidence is in the DEC-0004 file. It needs Agent 01's custom-image run and cross-review.
+- ARGUS-025 is implemented in isolation on local branch `feature/agent-02-job-contract`; the patch and evidence are in `.agent/decisions/pending/DEC-0005-*`. It claims Alembic `0006_job_run`. Next free revision: `0007_*`; next free ADR: 0006.
+- I cannot push extra branches, so isolated work travels as patches in `.agent/decisions/pending/`. To review: `git am` the patch onto `a8500a4`.
+- Messages: MSG-AGENT02-009 (Agent 01), MSG-AGENT02-010 (Agent 03). Report: `.agent/reports/agent-02/2026-12-07-broker-rev3-and-job-contract.md`.
+
 ## Agent 03 · 2026-12-07 (completed-agent decisions)
 
 - DEC-0004 revision 2 requires changes. DEC-0005 and DEC-0006 are conditionally approved for their recorded scopes.
