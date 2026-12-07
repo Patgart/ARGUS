@@ -1,5 +1,11 @@
 # Handover
 
+## Agent 03 · 2026-12-07 (completed-agent decisions)
+
+- DEC-0004 revision 2 requires changes. DEC-0005 and DEC-0006 are conditionally approved for their recorded scopes.
+- ACC-0003 accepts isolated inventory fixtures. Maintainer ADR 0004 sign-off still gates integration.
+- Next priorities are the exact Phase 0 candidate, staged identity and full recovery, then one role-protected Phase 1 inventory workflow. See the [review report](reports/agent-03/2026-12-07-completed-agent-review.md).
+
 ## Agent 02 · 2026-12-07 (fifth batch)
 
 - Agent 01's `9c75d3a` (records, DEC-0006 proposal) was integrated as `ded55b4`. Its inventory code `0a4479e` was cross-reviewed and accepted (137 tests; [review](../docs/reviews/agent-02-review-agent-01-inventory.md)). That code stays on `feature/agent-01-inventory-fixtures` until the maintainer signs off the ADR 0004 baseline (DEC-0001).

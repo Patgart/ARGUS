@@ -1,6 +1,6 @@
 # ADR 0005 · Background job contract
 
-Status: PROPOSED by Agent 02 on 2026-12-07 (ARGUS-025, REV-ARCHITECTURE-002). Revision 2 adds Agent 01's ingestion review: lease fencing, stable collection identity, trigger-scoped keys and no raw cursors in logs. D2 request DEC-0005 (`.agent/decisions/pending/DEC-0005-job-contract.md`) awaits Agent 03 review. The proposal changes no code yet.
+Status: APPROVED_WITH_CONDITIONS for isolated synthetic implementation by Agent 03. Revision 2 incorporates lease fencing, stable collection identity, trigger-scoped keys and cursor-free logs. [DEC-0005](../../governance/decisions/DEC-0005-job-contract.md) adds acceptance conditions for crash recovery, data handling and migration. Implementation is pending.
 
 ## Context
 
@@ -18,7 +18,7 @@ Tasks are written against an internal contract, not against Celery primitives. C
 6. **Retries are bounded.** Only errors classified as transient retry: network, broker, database serialisation or deadlock, and HTTP 429/5xx. Retries use exponential backoff with jitter (base 10 s, cap 10 min, at most 5 attempts). Permanent errors (validation, authorisation, egress policy denial) fail immediately. Exhausted or permanent failures set the `job_run` state to `failed` with a sanitised error summary. A failed collection run is recorded as `failed`/`unknown` so that it can never resolve findings.
 7. **Routing is fixed.** There are three queues: `argus.control` (heartbeats, probes; short limits), `argus.ingest` (connector collection and normalisation) and `argus.analysis` (correlation and scoring). Each task name maps to exactly one queue in code. The queue names make it possible to narrow broker permissions later (DEC-0004).
 8. **Results are stored by tasks, not by the broker.** Tasks write their outcome to PostgreSQL. The `rpc://` backend remains for probes only, and no workflow depends on a Celery result.
-9. **Payloads are small and non-sensitive.** Use JSON with IDs and cursors only. A payload never carries credentials, tokens, raw evidence or personal data. Tasks load what they need from PostgreSQL inside the job.
+9. **Payloads contain internal identifiers only.** Use JSON. Persist opaque provider cursors with job state in PostgreSQL and load them inside the job. Keep credentials, tokens, raw evidence and personal data out of payloads.
 10. **Jobs are observable.** Every attempt logs a digest of `job_key`, the task name, attempt, outcome and duration through `argus.logs`. Raw provider cursors and keys that embed them are never logged; they can carry provider state or record identifiers. Manual job actions (re-run, cancel) are audited (ADR 0004 audit trail).
 11. **Scheduling stays single-instance.** Beat remains a single process. A scheduled task uses the period as its `trigger_id`, for example `{task}:{scope_hash}:{period_start}`, so a duplicate scheduler or restart does not duplicate work.
 

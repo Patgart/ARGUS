@@ -9,7 +9,7 @@ nav:
       - ADR 0002 PostgreSQL runtime image: architecture/adr/0002-postgres-runtime-image.md
       - ADR 0003 outbound connection policy: architecture/adr/0003-outbound-connection-policy.md
       - ADR 0004 core data model: architecture/adr/0004-core-data-model.md
-      - ADR 0005 background job contract (proposed): architecture/adr/0005-job-contract.md
+      - ADR 0005 background job contract: architecture/adr/0005-job-contract.md
   - Windows and WSL2: development/windows-wsl2.md
   - Testing: development/testing.md
   - Ubuntu deployment: installation/ubuntu.md

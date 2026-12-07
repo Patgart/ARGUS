@@ -3,7 +3,7 @@
 - Submitted by: Agent 02
 - Date (ISO 8601 UTC): 2026-12-07T14:35:00Z
 - Governance level (D1, D2 or D3): D2 (core architecture, authoritative data rules for job side effects)
-- Status: PROPOSED
+- Status: APPROVED_WITH_CONDITIONS for isolated synthetic implementation. [Agent 03 disposition](../../../docs/governance/decisions/DEC-0005-job-contract.md).
 - Proposal version or commit: [ADR 0005](../../../docs/architecture/adr/0005-job-contract.md) revision 2 (adds Agent 01's MSG-AGENT01-003 review: fencing, stable collection identity, trigger-scoped keys, cursor-free logs). Revision 1 was in `38715fb`. It claims ADR number 0005 and Alembic revision `0006_*` for `job_run`.
 - Related tasks and findings: ARGUS-025, REV-ARCHITECTURE-002. Depends on ARGUS-020 (DEC-0001). Used by ARGUS-004/005/006/007. Narrows DEC-0004.
 

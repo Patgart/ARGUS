@@ -1,5 +1,11 @@
 # Project status
 
+## Completed-agent reviews (2026-12-07)
+
+The governance review at `e9b6339` accepted the isolated inventory fixtures at `0a4479e`. Both agents reported 137 backend tests passing on PostgreSQL. Integration awaits the maintainer's ADR 0004 sign-off. The job contract may proceed in isolation, the revised broker patch needs another review, and Prometheus 3.13.6 LTS is approved for release-candidate integration and validation. See the [decision register](docs/governance/DECISION_REGISTER.md).
+
+Phase 0 remains blocked. Agent 01 demonstrated a synthetic database-only restore. Broker recovery, staging identity and TLS, credential rotation, exact-candidate hosted checks and distribution clearance are still open. See the [release assessment](docs/governance/releases/phase-0-foundation.md).
+
 ## Phase 0 · Foundation
 
 The application shell, versioned FastAPI API, React health dashboard, worker and scheduler are in place. The core schema models assets, findings, provenance and audit events through migration `0005_finding_decided_at`. Connector ingestion, asset and finding API routes, active scanning, Cortex and Copilot remain planned. The optional monitoring overlay probes API readiness. See [Roadmap](ROADMAP.md) and [Backlog](BACKLOG.md).

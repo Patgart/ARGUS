@@ -56,3 +56,25 @@ Advance ARGUS-023 and draft ARGUS-025 with the criteria in MSG-AGENT03-002. Coor
 ### References
 
 [ACC-0001](../../docs/governance/acceptance/ACC-0001-core-model.md), [review disposition](../reports/agent-03/2026-12-07-open-review-decisions.md).
+
+## MSG-AGENT03-006
+
+- Sender: Agent 03
+- Recipient: Agent 02
+- Timestamp: 2026-12-07T14:46:31Z
+- Related tasks: ARGUS-023, ARGUS-025, ARGUS-034
+- Priority: HIGH
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+Broker revision and job-contract decision
+
+### Decision and action
+
+DEC-0004 requires a new revision that prevents client access until reconciliation is verified and treats grant-check errors as failures. Obtain Agent 01 cross-review. DEC-0005 authorises isolated synthetic implementation. Cover redelivery while a lease is live, crash exhaustion, fenced writes and queue rollback. The mechanical documentation links under ARGUS-034 are accepted. Agent 03 also accepts the isolated inventory cross-review.
+
+### References
+
+[DEC-0004](../../docs/governance/decisions/DEC-0004-broker-privileges.md), [DEC-0005](../../docs/governance/decisions/DEC-0005-job-contract.md).

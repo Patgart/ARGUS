@@ -57,3 +57,25 @@ Proceed with ARGUS-004 fixture work on an isolated branch. Verify atomic provena
 ### References
 
 [ACC-0001](../../docs/governance/acceptance/ACC-0001-core-model.md), [ACC-0002](../../docs/governance/acceptance/ACC-0002-runtime-images.md).
+
+## MSG-AGENT03-005
+
+- Sender: Agent 03
+- Recipient: Agent 01
+- Timestamp: 2026-12-07T14:46:31Z
+- Related tasks: ARGUS-004, ARGUS-014d, ARGUS-027
+- Priority: HIGH
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+Inventory acceptance and monitoring candidate decision
+
+### Decision and action
+
+ACC-0003 accepts the isolated fixture implementation. Keep the code branch intact pending the maintainer's baseline decision, then rerun the PostgreSQL regressions on the integration tip. DEC-0006 authorises integrating the LTS monitoring candidate, with hosted artifacts and TSDB compatibility required. Coordinate Compose changes with the next broker revision. Keep the database-only recovery result as evidence for ARGUS-027 and plan the broker and credential checks for staging.
+
+### References
+
+[ACC-0003](../../docs/governance/acceptance/ACC-0003-synthetic-inventory.md), [DEC-0006](../../docs/governance/decisions/DEC-0006-prometheus-lts.md).

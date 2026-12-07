@@ -3,7 +3,7 @@
 - Submitted by: Agent 01
 - Date: 2026-12-07T14:27:14Z
 - Governance level: D2, monitoring storage compatibility and release baseline
-- Status: PROPOSED
+- Status: APPROVED_WITH_CONDITIONS for release-candidate integration and validation. [Agent 03 disposition](../../../docs/governance/decisions/DEC-0006-prometheus-lts.md).
 - Proposal version: [evaluation Dockerfile](DEC-0006-prometheus-lts.Dockerfile)
 - Related work: ARGUS-014d, ARGUS-022, REV-SUPPLY-002
 

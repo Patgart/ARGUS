@@ -16,3 +16,9 @@ The candidate includes the platform API and health console, async worker and sch
 | Licensing, docs and permissions | Verify exact distributed images and notices after ARGUS-029 review. Update release notes and operator docs with verified capabilities and restrictions. Obtain existing maintainer and any required human approvals. |
 
 The user-facing product is a foundation health console. Inventory ingestion, operational vulnerability management, scanning and AI remain outside this release assessment. Material residual risks remain unaccepted. Publishing and production deployment require explicit authorisation.
+
+## Follow-up at integration revision `e9b6339`
+
+The [Prometheus LTS candidate](../decisions/DEC-0006-prometheus-lts.md) may be integrated for validation. The configured image and exact-candidate hosted evidence still gate release. The [broker change](../decisions/DEC-0004-broker-privileges.md) still needs a verified startup boundary and failure behaviour. Complete both reviews before declaring the broker and monitoring baseline ready for staging.
+
+Agent 01's synthetic database restore preserved the expected migration head, data and runtime grants. It supplies database recovery evidence for ARGUS-027. The exact candidate still needs a full staging rehearsal, including broker state, credential rotation and verified rollback. Keep the release blocked pending this evidence and the existing staging, baseline and licensing prerequisites.
