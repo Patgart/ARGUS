@@ -10,8 +10,13 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from argus.config import DatabaseSettings, QueueSettings
 from argus.jobs import HEARTBEAT_KEY, create_cache, create_celery
+from argus.schema import expected_heads
 
 CheckState = Literal["ok", "unavailable"]
+
+
+class SchemaMismatchError(Exception):
+    """The database is not at the schema revision shipped with this build."""
 
 
 class Dependencies:
@@ -33,6 +38,14 @@ class Dependencies:
         with self.engine.connect() as connection:
             connection.execute(text("SELECT 1"))
 
+    def schema(self) -> None:
+        with self.engine.connect() as connection:
+            current = frozenset(
+                connection.execute(text("SELECT version_num FROM alembic_version")).scalars()
+            )
+        if current != expected_heads():
+            raise SchemaMismatchError
+
     def broker(self) -> None:
         with self.celery.connection_for_read() as connection:
             connection.ensure_connection(max_retries=0, timeout=2)
@@ -41,8 +54,13 @@ class Dependencies:
         self.redis.ping()
 
     def readiness(self) -> dict[str, CheckState]:
-        checks = {"database": self.database, "broker": self.broker, "cache": self.cache}
-        with ThreadPoolExecutor(max_workers=3) as executor:
+        checks = {
+            "database": self.database,
+            "schema": self.schema,
+            "broker": self.broker,
+            "cache": self.cache,
+        }
+        with ThreadPoolExecutor(max_workers=len(checks)) as executor:
             return dict(zip(checks, executor.map(run_check, checks.values()), strict=True))
 
     def scheduler(self) -> bool:
@@ -59,6 +77,6 @@ class Dependencies:
 def run_check(check: Callable[[], None]) -> CheckState:
     try:
         check()
-    except (SQLAlchemyError, OperationalError, RedisError, OSError):
+    except (SQLAlchemyError, OperationalError, RedisError, OSError, SchemaMismatchError):
         return "unavailable"
     return "ok"

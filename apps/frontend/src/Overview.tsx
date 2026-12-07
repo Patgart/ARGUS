@@ -15,6 +15,7 @@ import {
   Cached,
   DnsOutlined,
   LayersOutlined,
+  SchemaOutlined,
   StorageOutlined,
 } from "@mui/icons-material";
 import { dependencies, platformStatus, type PlatformStatus } from "./api";
@@ -23,6 +24,7 @@ import type { Copy, Locale } from "./locale";
 const icons = {
   api: ApiOutlined,
   database: StorageOutlined,
+  schema: SchemaOutlined,
   broker: LayersOutlined,
   cache: DnsOutlined,
 };
@@ -145,7 +147,7 @@ export function Overview({ text, locale }: { text: Copy; locale: Locale }) {
                   gridTemplateColumns: {
                     xs: "1fr",
                     sm: "repeat(2, 1fr)",
-                    lg: "repeat(4, 1fr)",
+                    lg: "repeat(5, 1fr)",
                   },
                 }}
               >

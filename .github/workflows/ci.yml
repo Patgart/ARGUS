@@ -11,6 +11,17 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+        env:
+          POSTGRES_PASSWORD: ci-synthetic-admin
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      ARGUS_TEST_DATABASE_ADMIN_URL: postgresql://postgres:ci-synthetic-admin@127.0.0.1:5432/postgres
     defaults:
       run:
         working-directory: apps/backend
@@ -72,7 +83,7 @@ jobs:
         run: docker compose -f compose.yml -f compose.dev.yml up -d --build --wait --wait-timeout 240
       - name: Verify database migration and run an asynchronous job
         run: |
-          docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps argus-migrate alembic current | grep '0001_platform (head)'
+          docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps argus-migrate alembic current | grep -E '^[0-9a-z_]+ \(head\)$'
           docker compose -f compose.yml -f compose.dev.yml exec -T argus-backend python -m argus.smoke
       - name: Verify live frontend and API
         working-directory: apps/frontend

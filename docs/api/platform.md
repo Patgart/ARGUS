@@ -5,7 +5,7 @@ The OpenAPI UI lives at [`/api/v1/docs`](http://127.0.0.1:8080/api/v1/docs). The
 | GET route | Access | Behaviour |
 | --- | --- | --- |
 | `/api/v1/health` | Public | Liveness of the API process |
-| `/api/v1/ready` | Public | Database, broker and cache status with 503 on degradation |
+| `/api/v1/ready` | Public | Database, schema revision, broker and cache status with 503 on degradation. `schema` is `unavailable` when the database is not at the migration head shipped with the running build. |
 | `/api/v1/version` | Public | Application version |
 | `/api/v1/system/status` | `argus.admin` | Readiness and scheduler heartbeat |
 | `/api/v1/integrations/types` | Public | Empty registry during Phase 0 |

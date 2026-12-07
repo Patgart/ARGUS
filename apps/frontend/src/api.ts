@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-export const dependencies = ["database", "broker", "cache"] as const;
+export const dependencies = ["database", "schema", "broker", "cache"] as const;
 type Check = "ok" | "unavailable";
 
 export interface PlatformStatus {
@@ -61,6 +61,7 @@ export async function platformStatus(
     status: readiness.status,
     checks: {
       database: readCheck(readiness.checks, "database"),
+      schema: readCheck(readiness.checks, "schema"),
       broker: readCheck(readiness.checks, "broker"),
       cache: readCheck(readiness.checks, "cache"),
     },

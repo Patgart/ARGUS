@@ -21,6 +21,7 @@ function fakePlatform(status: "ready" | "degraded") {
             status,
             checks: {
               database: "ok",
+              schema: "ok",
               broker: "ok",
               cache: status === "ready" ? "ok" : "unavailable",
             },

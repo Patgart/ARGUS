@@ -28,6 +28,9 @@ uv run --no-sync ruff check
 uv run --no-sync ruff format --check
 uv run --no-sync mypy
 uv run --no-sync python -m pytest
+# Optional PostgreSQL integration tests against a disposable loopback server:
+# docker run -d --rm --name argus-it-db -e POSTGRES_PASSWORD=<generated> -p 127.0.0.1:55432:5432 pgvector/pgvector:0.8.7-pg17
+# ARGUS_TEST_DATABASE_ADMIN_URL=postgresql://postgres:<generated>@127.0.0.1:55432/postgres uv run --no-sync python -m pytest
 uv run --no-sync alembic upgrade head --sql
 ```
 
