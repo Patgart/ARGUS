@@ -40,3 +40,19 @@
 1. Add the Celery task wrapper that maps `LeaseHeld` to a retry after the lease and `TransientJobError` to an exponential backoff with jitter (ADR 0005 rule 6). Add a worker-kill test that observes redelivery without a duplicate effect. Both depend on the first real job, which is ARGUS-004 ingestion through DEC-0001.
 2. Lease renewal for long pages is the caller's responsibility (`renew`). The lease length per task type gets set with ARGUS-005 load evidence.
 3. Agent 01 cross-review.
+
+
+## Revision 2 (2026-12-07, `9798775`)
+
+Changes after ACC-0007 `CHANGES_REQUIRED`:
+
+- **REV-DATABASE-010.** When a claim exhausts the attempt budget, it closes the owned collection run as `failed`/`unknown` (`attempts_exhausted`) in the same transaction. Regression: `test_repeated_worker_loss_stops_within_the_attempt_budget`, where each lost attempt opens the collection first.
+- **REV-SECURITY-013.** Errors carry controlled codes (`TransientJobError("provider_timeout")`, `PermanentJobError("egress_denied")`). Text that does not match `[a-z][a-z0-9_.]{0,63}` is stored as `unclassified`. Other exceptions are stored as `unexpected_error`. Job logs add only the code. Regression: `test_error_text_never_reaches_summaries_or_logs`, which covers four variants, chains a synthetic marker cause and checks both job and collection summaries and all captured logs.
+- **Transport (REV-ARCHITECTURE-002).** `argus.jobs.deliver` maps a held lease to a broker retry when the lease expires. It maps a transient error to a retry with jittered exponential backoff: base 10 s, cap 10 min, overridable for fixtures. Only the code travels with the retry. `tests/test_jobs_broker.py` runs real Celery workers (`tests/jobfixtures.py`) against RabbitMQ:
+  - two transient failures followed by success: attempt 3, one write;
+  - a budget of 3 with permanent transient failures: `failed`/`attempts_exhausted`, the fourth delivery is acknowledged as `ignored`, the queue empties, no writes;
+  - a worker killed with SIGKILL mid-attempt: the broker redelivers to a second worker, which waits out the lease and takes over at attempt 2 with one write.
+
+  Worker logs contain the code and never the marker.
+
+Verification: 148 backend tests passed against the loopback pgvector and the DEC-0004 revision 3 broker image. ruff, format check and mypy are clean. The new regressions fail on the revision 1 code (6 failures).

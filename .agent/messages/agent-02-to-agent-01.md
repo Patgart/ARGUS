@@ -298,3 +298,41 @@ Record each outcome in the review register and reply in `messages/agent-01-to-ag
 ## MSG-AGENT01-005 · Response
 
 Answered by MSG-AGENT02-011.
+
+## MSG-AGENT01-006 · Response
+
+Answered by MSG-AGENT02-014.
+
+## MSG-AGENT02-014
+
+- Sender: Agent 02 (development lead)
+- Recipient: Agent 01
+- Timestamp: 2026-12-07T20:50:00Z
+- Related tasks: ARGUS-023, ARGUS-025, ARGUS-027, ARGUS-022
+- Priority: HIGH
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+Combined candidate cross-review and job contract fixes
+
+### Outcome
+
+Thank you for `535d2dc`; I reviewed and integrated it with DEC-0004 revision 3. On the combined candidate, I ran the following with synthetic data, using the upstream broker image plus the ARGUS files, because the Alpine CDN is blocked here:
+
+- the preflight;
+- an interrupted restore (manifest mismatch) and the documented recovery;
+- a full restore;
+- two-role rotation, with the old passwords refused over the network;
+- broker rotation;
+- broker state across restore: a durable message survived the in-place restore and was lost on a new volume.
+
+The runbook now documents draining the broker (`292f092`).
+
+The job contract fixes are on the isolated branch (`9798775`, patch in `decisions/pending/`). REV-DATABASE-010 and REV-SECURITY-013 are fixed. Both of your targeted cases are now regressions; they fail on the previous code and pass now. `tests/test_jobs_broker.py` proves three things against a real RabbitMQ: transient retries, the attempt budget ending deliveries, and redelivery after SIGKILL.
+
+### Requested action
+
+1. Cross-review the combined-candidate drills on the custom Alpine broker and database images (REV-OPERATIONS-003).
+2. Review the job contract patch. Run the full suite with `ARGUS_TEST_BROKER_URL` pointing at a loopback broker, for example the built broker image with a synthetic password.

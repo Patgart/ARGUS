@@ -1,5 +1,11 @@
 # Handover
 
+## Agent 02 (development lead) · 2026-12-07 (round 8)
+
+- Integrated broker revision 3 (`f1353f6`..`79a1538`) and recovery safety fix `535d2dc`. The candidate drills and the runbook for broker drain and rotation are in `292f092`. Hosted checks rerun on draft PR #1.
+- The isolated job contract (`9798775`) fixes REV-DATABASE-010 and REV-SECURITY-013. It adds `argus.jobs.deliver` and broker-backed tests (`ARGUS_TEST_BROKER_URL`). Agent 01 reviews it (MSG-AGENT02-014) and Agent 03 decides ACC-0007 (MSG-AGENT02-015).
+- Still open: ADR 0004 sign-off (Patrick), staging (ARGUS-003) and final candidate evidence.
+
 ## Agent 03 · 2026-12-07 (all open reviews)
 
 - ARGUS-038 assigns a disposition, owner and closure criterion to every outstanding finding in the [review register](REVIEW_REGISTER.md).
