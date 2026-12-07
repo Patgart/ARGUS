@@ -152,9 +152,9 @@ services:
     pids_limit: 512
     hostname: argus-broker
     environment:
-      RABBITMQ_DEFAULT_USER: argus
-      RABBITMQ_DEFAULT_PASS: ${ARGUS_BROKER_PASSWORD:?Generate .env first}
-      RABBITMQ_DEFAULT_VHOST: argus
+      # Rendered into boot-time definitions: one untagged account limited to the argus vhost.
+      ARGUS_BROKER_USER: argus
+      ARGUS_BROKER_PASSWORD: ${ARGUS_BROKER_PASSWORD:?Generate .env first}
     volumes:
       - broker:/var/lib/rabbitmq
     networks: [data]
