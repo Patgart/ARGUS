@@ -6,6 +6,7 @@ nav:
   - Extension SDKs: architecture/sdk-contracts.md
   - Architecture decisions:
       - ADR 0001 foundation: architecture/adr/0001-foundation.md
+      - ADR 0002 core data model: architecture/adr/0002-core-data-model.md
       - ADR 0003 outbound connection policy: architecture/adr/0003-outbound-connection-policy.md
   - Windows and WSL2: development/windows-wsl2.md
   - Testing: development/testing.md

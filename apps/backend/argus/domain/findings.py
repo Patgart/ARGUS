@@ -1,0 +1,217 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Persist findings, evidence and lifecycle events (ADR 0002).
+
+Every call runs inside the caller's transaction and locks the finding row, so concurrent
+collections of the same finding serialise. Run status and completeness are read from the
+database rather than trusted from the caller.
+"""
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Connection, text
+
+from argus.domain.lifecycle import (
+    ActorKind,
+    Completeness,
+    Confidence,
+    FindingState,
+    RunContext,
+    RunStatus,
+    Status,
+    Transition,
+    on_absent,
+    on_detected,
+)
+
+SYSTEM_ACTOR = "argus.lifecycle"
+
+
+@dataclass(frozen=True)
+class Detection:
+    asset_id: UUID
+    vulnerability_id: UUID
+    confidence: Confidence
+    observed_at: datetime
+    component_key: str = ""
+    observation_id: UUID | None = None
+    detail: dict[str, Any] = field(default_factory=dict)
+
+
+def record_detection(connection: Connection, run_id: UUID, detection: Detection) -> Transition:
+    """Record that a source reported the vulnerability on the asset component."""
+    initial = on_detected(None, detection.confidence)
+    inserted = connection.execute(
+        text(
+            """
+            INSERT INTO finding (asset_id, vulnerability_id, component_key, status, confidence,
+                                 first_seen, last_seen, status_changed_at)
+            VALUES (:asset, :vulnerability, :component, :status, :confidence, :at, :at, :at)
+            ON CONFLICT ON CONSTRAINT uq_finding_instance DO NOTHING
+            RETURNING id
+            """
+        ),
+        {
+            "asset": detection.asset_id,
+            "vulnerability": detection.vulnerability_id,
+            "component": detection.component_key,
+            "status": initial.state.status.value,
+            "confidence": initial.state.confidence.value,
+            "at": detection.observed_at,
+        },
+    ).scalar_one_or_none()
+    if inserted is not None:
+        finding_id, transition, previous = inserted, initial, None
+    else:
+        finding_id, current = _lock(connection, detection)
+        transition = on_detected(current, detection.confidence)
+        previous = current.status.value
+        _update(connection, finding_id, transition, detection.observed_at)
+    _evidence(
+        connection,
+        finding_id,
+        run_id,
+        "present",
+        detection.observed_at,
+        detection.observation_id,
+        detection.detail,
+    )
+    if transition.changed and (previous is None or previous != transition.state.status.value):
+        _event(connection, finding_id, previous, transition, run_id)
+    return transition
+
+
+def record_absence(
+    connection: Connection,
+    run_id: UUID,
+    finding_id: UUID,
+    observed_at: datetime,
+    *,
+    covers_asset: bool,
+    detects_vulnerability: bool,
+) -> Transition:
+    """Record that a collection run did not report an existing finding."""
+    run = connection.execute(
+        text("SELECT status, completeness FROM collection_run WHERE id = :id"), {"id": run_id}
+    ).one()
+    context = RunContext(
+        RunStatus(run.status), Completeness(run.completeness), covers_asset, detects_vulnerability
+    )
+    row = connection.execute(
+        text("SELECT status, confidence FROM finding WHERE id = :id FOR UPDATE"), {"id": finding_id}
+    ).one()
+    current = FindingState(*_state(row.status, row.confidence))
+    transition = on_absent(current, context)
+    kind = "absent" if context.conclusive else "inconclusive"
+    _evidence(
+        connection, finding_id, run_id, kind, observed_at, None, {"reason": transition.reason}
+    )
+    if transition.changed:
+        connection.execute(
+            text("UPDATE finding SET status = :status, status_changed_at = :at WHERE id = :id"),
+            {"status": transition.state.status.value, "at": observed_at, "id": finding_id},
+        )
+        _event(connection, finding_id, current.status.value, transition, run_id)
+    return transition
+
+
+def _state(status: str, confidence: str) -> tuple[Status, Confidence]:
+    return Status(status), Confidence(confidence)
+
+
+def _lock(connection: Connection, detection: Detection) -> tuple[UUID, FindingState]:
+    row = connection.execute(
+        text(
+            """
+            SELECT id, status, confidence FROM finding
+            WHERE asset_id = :asset AND vulnerability_id = :vulnerability
+              AND component_key = :component
+            FOR UPDATE
+            """
+        ),
+        {
+            "asset": detection.asset_id,
+            "vulnerability": detection.vulnerability_id,
+            "component": detection.component_key,
+        },
+    ).one()
+    return row.id, FindingState(*_state(row.status, row.confidence))
+
+
+def _update(connection: Connection, finding_id: UUID, transition: Transition, at: datetime) -> None:
+    connection.execute(
+        text(
+            """
+            UPDATE finding SET
+              confidence = :confidence,
+              last_seen = GREATEST(last_seen, :at),
+              status_changed_at = CASE WHEN status <> :status THEN :at ELSE status_changed_at END,
+              status = :status
+            WHERE id = :id
+            """
+        ),
+        {
+            "status": transition.state.status.value,
+            "confidence": transition.state.confidence.value,
+            "at": at,
+            "id": finding_id,
+        },
+    )
+
+
+def _evidence(
+    connection: Connection,
+    finding_id: UUID,
+    run_id: UUID,
+    kind: str,
+    observed_at: datetime,
+    observation_id: UUID | None,
+    detail: dict[str, Any],
+) -> None:
+    connection.execute(
+        text(
+            """
+            INSERT INTO finding_evidence
+              (finding_id, collection_run_id, observation_id, kind, observed_at, detail)
+            VALUES (:finding, :run, :observation, :kind, :at, CAST(:detail AS jsonb))
+            """
+        ),
+        {
+            "finding": finding_id,
+            "run": run_id,
+            "observation": observation_id,
+            "kind": kind,
+            "at": observed_at,
+            "detail": json.dumps(detail),
+        },
+    )
+
+
+def _event(
+    connection: Connection,
+    finding_id: UUID,
+    previous: str | None,
+    transition: Transition,
+    run_id: UUID | None,
+) -> None:
+    connection.execute(
+        text(
+            """
+            INSERT INTO finding_event
+              (finding_id, from_status, to_status, reason, actor_kind, actor_id, collection_run_id)
+            VALUES (:finding, :from_status, :to_status, :reason, :actor_kind, :actor, :run)
+            """
+        ),
+        {
+            "finding": finding_id,
+            "from_status": previous,
+            "to_status": transition.state.status.value,
+            "reason": transition.reason,
+            "actor_kind": ActorKind.SYSTEM.value,
+            "actor": SYSTEM_ACTOR,
+            "run": run_id,
+        },
+    )
