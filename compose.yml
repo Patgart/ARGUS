@@ -160,7 +160,8 @@ services:
     networks: [data]
     healthcheck:
       <<: *health
-      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      # Ready only after the entrypoint has restricted the application account (ARGUS-023).
+      test: [CMD-SHELL, test -f /run/argus-broker/reconciled && rabbitmq-diagnostics -q check_running]
 
   argus-redis:
     image: argus-redis:8.6.9-local
