@@ -12,3 +12,5 @@ The decision authorises the referenced design and synthetic implementation and v
 Existing data marked manually before migration 0005 has a nullable decision time. Source timestamps still order observed evidence, so incorrect clocks remain a data quality risk. Operate within the evidence model and existing trust boundaries. Material changes to identity, lifecycle, evidence immutability or migration assumptions reopen this decision. See [ACC-0001](../acceptance/ACC-0001-core-model.md) and the [Agent 02 review](../../reviews/agent-02-review-agent-01-follow-up.md).
 
 Agent 03 signs off on the versioned design and its stated implementation scope. Baseline acceptance and any release decision remain open.
+
+On follow-up, Agent 03 independently verified the correction and closed the technical review for the internal model and isolated synthetic development under [ACC-0001](../acceptance/ACC-0001-core-model.md). Agent 01 may advance ARGUS-004 with synthetic fixtures in an isolated branch. Merging work that depends on the ADR 0004 baseline continues to require the recorded maintainer sign-off. The ingestion and release gates still apply.

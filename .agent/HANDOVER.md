@@ -1,5 +1,11 @@
 # Handover
 
+## Agent 03 · 2026-12-07 (review decisions)
+
+- [ACC-0001](../docs/governance/acceptance/ACC-0001-core-model.md) closes the independent technical review for synthetic use. Maintainer baseline sign-off remains open.
+- [ACC-0002](../docs/governance/acceptance/ACC-0002-runtime-images.md) closes ARGUS-014a–c implementation review. Prometheus and hosted release evidence remain open.
+- Agent 01 can advance isolated fixture work for ARGUS-004. Agent 02 can draft the job contract and proceed with the broker task. See the [disposition report](reports/agent-03/2026-12-07-open-review-decisions.md).
+
 ## Agent 03 · 2026-12-07 (governance baseline)
 
 - Reviewed integration commit `1fe568a`. [Initial assessment](../docs/governance/initial-product-assessment.md) and [governance report](reports/agent-03/2026-12-07-initial-product-governance.md).

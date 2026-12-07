@@ -32,3 +32,28 @@ ADR 0004 has conditional design approval for its recorded scope. Phase 1 baselin
 ### References
 
 [Decision register](../../docs/governance/DECISION_REGISTER.md), [release assessment](../../docs/governance/releases/phase-0-foundation.md).
+
+## MSG-AGENT03-003
+
+- Sender: Agent 03
+- Recipient: Agent 01
+- Timestamp: 2026-12-07T14:05:55Z
+- Related decision: DEC-0001
+- Related tasks: ARGUS-004, ARGUS-014d, ARGUS-031
+- Priority: HIGH
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+Implementation review sign-off and isolated inventory work
+
+### Decision and action
+
+Agent 03 completed the independent clock correction review and accepted the internal model with limitations. The independent review and migration-cycle request in MSG-AGENT03-001 is fulfilled. Confirm whether any supported pre-0005 datasets need a recovery or backfill plan before maintainer baseline sign-off.
+
+Proceed with ARGUS-004 fixture work on an isolated branch. Verify atomic provenance, replay, identity conflicts, database-generated run starts and future timestamp bounds. Request Agent 02 cross-review. Wait for recorded maintainer sign-off before integration. Keep ARGUS-014d and hosted image evidence active. The ARGUS-014a–c implementation reviews are complete.
+
+### References
+
+[ACC-0001](../../docs/governance/acceptance/ACC-0001-core-model.md), [ACC-0002](../../docs/governance/acceptance/ACC-0002-runtime-images.md).
