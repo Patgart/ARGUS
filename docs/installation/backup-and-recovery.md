@@ -2,7 +2,7 @@
 
 ARGUS keeps its authoritative state in PostgreSQL. The other services can be rebuilt:
 
-- **Broker:** Celery declares its queues again. The broker account comes from `.env`. Messages still queued at the time of a failure are lost; with the job contract (ADR 0005) their durable job state lives in PostgreSQL and they are triggered again.
+- **Broker:** Celery declares its queues again, and the broker image recreates its single application account from `.env` on every start. Queued messages are not in the backup. See [Broker state](#broker-state) before a restore or a rebuild.
 - **Redis:** holds only caches and the scheduler heartbeat.
 - **Prometheus:** metrics are operational history. Snapshot the `metrics` volume separately if you need them.
 
@@ -51,26 +51,45 @@ scripts/rotate-db-passwords.sh
 
 Run rotation from a checkout whose root `.env` supplies both database role passwords, each on one assignment line. The script prepares the replacement file with restricted permissions, applies both role changes in one PostgreSQL transaction, then installs the file and recreates the services. Passwords travel through the process environment and PostgreSQL input, with no plaintext in command arguments. If PostgreSQL or file replacement fails, the script retains the prepared `.env.rotate.*` file. Verify against the database which credentials work before promoting that file or trying the rotation again. Protect it like `.env`. If service recreation fails after the file replacement, retry Compose with the updated `.env`. The administrator password (`ARGUS_DB_ADMIN_PASSWORD`) only applies when a database volume is first created.
 
+## Broker state
+
+The database archive does not contain broker messages. Phase 0 makes no recovery guarantee for queued work: durable job state in PostgreSQL arrives with the job contract (ADR 0005), which is not part of this release. Drain the broker before a restore or a rebuild:
+
+1. Stop the scheduler so that nothing new is queued: `docker compose stop argus-scheduler`.
+2. Wait until every queue in the `argus` virtual host shows `0` in both columns:
+
+    ```sh
+    docker compose exec argus-broker rabbitmqctl -q list_queues -p argus name messages messages_unacknowledged
+    ```
+
+3. Run the restore. It starts the scheduler again.
+
+What happens to messages that are still queued:
+
+- **In-place restore:** the broker volume is kept, so the messages survive and the worker processes them against the restored database. This is why you drain first.
+- **New host or new broker volume:** the messages are lost. Trigger the affected work again after the restore.
+
 ## Rotate the broker password
 
-Generate a new value for `ARGUS_BROKER_PASSWORD` in `.env`, then change it on the broker and restart the applications:
+Generate a new value for `ARGUS_BROKER_PASSWORD` in `.env`, then recreate the broker and the applications:
 
 ```sh
-docker compose exec argus-broker rabbitmqctl change_password argus   # prompts for the new password
 docker compose up -d --wait
 ```
 
-With the boot-time broker account proposed in DEC-0004, recreating the broker and the applications is enough.
+On every start, the broker resets the application account from `.env` before it accepts application connections, so the old password stops working.
 
 ## Verified behaviour
 
-These checks ran with synthetic data on 2026-12-07 (ARGUS-027).
+These checks ran with synthetic data on 2026-12-07 (ARGUS-027), last on the combined candidate with the broker account change (DEC-0004 revision 3) and the recovery safety change.
 
 | Check | Result |
 | --- | --- |
 | In-place restore after the data was deleted | The data returned, the Alembic revision matched, and readiness reported `ok`. The runtime role could still insert, could not delete append-only evidence and could not create tables |
 | Restore onto new database and broker volumes | Same result. The Celery round trip passed |
+| Interrupted restore (a manifest that does not match the archive) | Stopped after the rename. `argus_before_restore` kept the data written after the backup, a second restore was refused, and the documented rename brought the previous database back. The full restore then passed and removed the retained database |
 | Restore without `--replace-current-data` | Refused with a usage message; nothing changed |
 | Restore from a modified archive | Refused on the checksum before any change |
-| Database password rotation | The old runtime password was refused over the network and the new one accepted. Readiness `ok`, and `.env` stayed at mode 0600 |
-| Broker password rotation | Not yet exercised with the current broker. Verified for the DEC-0004 revision 3 broker (new password accepted, old refused) |
+| Database password rotation | The old runtime and migration passwords were refused over the network and the new ones accepted. Readiness `ok`, and `.env` stayed at mode 0600 |
+| Broker password rotation | The old password was refused, the new one accepted, and the Celery round trip passed |
+| Broker state across a restore | A durable synthetic message survived an in-place restore and was lost with a new broker volume, as described above. The account came back from `.env` on the new volume |
