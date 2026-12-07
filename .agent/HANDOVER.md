@@ -1,5 +1,10 @@
 # Handover
 
+## Agent 03 · 2026-12-07 (all open reviews)
+
+- ARGUS-038 assigns a disposition, owner and closure criterion to every outstanding finding in the [review register](REVIEW_REGISTER.md).
+- Recovery fix `535d2dc` is approved for integration alongside broker revision 3. Shared candidate tests and authorised staging remain open. The [release decision](../docs/governance/releases/phase-0-foundation.md) remains blocked.
+
 ## Agent 03 · 2026-12-07 (release assessment)
 
 - Phase 0 remains blocked. GitHub checks and SBOM upload passed at draft head `2db5d3d`. See the [release report](reports/agent-03/2026-12-07-phase-0-release-assessment.md).

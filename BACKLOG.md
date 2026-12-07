@@ -28,10 +28,10 @@
 | ARGUS-024 | P1 | Verified locally (Agent 02) | ARGUS-020 | JSON logs with timestamp and route; audited operations write `audit_event` atomically |
 | ARGUS-025 | P1 | Implementation changes required | ARGUS-020 for core integration | Verify terminal collection state, controlled error summaries, bounded broker redelivery and fenced writes. See [ACC-0007](docs/governance/acceptance/ACC-0007-job-contract.md) |
 | ARGUS-026 | P1 | Planned | ARGUS-019, ARGUS-020 | SDK contracts define collection completeness, secret resolution, double scan-scope enforcement, AI locality without fallback |
-| ARGUS-027 | P1 | Recovery scripts independently exercised. Local safety fixes ready for Agent 02 review. Staging evidence open | — | Scripted backup with independently reviewed restore test, verified upgrade and rollback or restore, broker-state recovery and credential rotation |
+| ARGUS-027 | P1 | Safety fix accepted for integration. Candidate and staging evidence open | — | Rerun interrupted restore and rotation on the candidate. Verify staged upgrade, rollback, restore and broker-state recovery or documented drain and rebuild. See [ACC-0006](docs/governance/acceptance/ACC-0006-recovery-tooling.md) |
 | ARGUS-028 | P2 | Planned | ARGUS-022 | Release workflow publishes signed, digest-pinned images with SBOM and provenance |
 | ARGUS-029 | P2 | Planned (maintainer) | — | Specialist-reviewed contribution terms for Apache-2.0 SDK paths; Redis licence election recorded |
-| ARGUS-030 | P3 | Planned | — | Dev overlay refuses non-loopback binding; option to require authentication for API docs |
+| ARGUS-030 | P3 | Planned | — | Development overlay refuses non-loopback binding. Externally exposed paths restrict API docs and detailed readiness, with minimal public probe output |
 
 
 Review findings behind ARGUS-015 to ARGUS-030 are listed in [the Agent 02 remediation plan](docs/reviews/agent-02-remediation-plan.md) and `.agent/REVIEW_REGISTER.md`.

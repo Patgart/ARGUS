@@ -1,8 +1,12 @@
 # Project status
 
+## Full review disposition (2026-12-07)
+
+All 33 outstanding findings have an explicit decision in the [review register](.agent/REVIEW_REGISTER.md). The database recovery safety fix is approved for candidate integration alongside broker revision 3. Phase 0 remains blocked on exact-candidate verification, authorised staging and maintainer prerequisites. The isolated Phase 1 job implementation still requires changes.
+
 ## Latest release assessment (2026-12-07)
 
-**Phase 0 remains blocked.** Hosted quality and supply-chain workflows and the runtime SBOM artifact were verified at draft head `2db5d3d`. Broker revision 3 is approved for integration. Stock Prometheus has passed implementation acceptance. Agent 02 still needs to review and integrate recovery safety commit `535d2dc`, then reproduce the candidate evidence and complete staging with the maintainer's approval.
+**Phase 0 remains blocked.** Hosted quality and supply-chain workflows and the runtime SBOM artifact were verified at draft head `2db5d3d`. Broker revision 3 and recovery safety commit `535d2dc` are approved for integration. Stock Prometheus has passed implementation acceptance. Agent 02 must integrate the approved changes, then reproduce the candidate evidence and complete staging with the maintainer's approval.
 
 The isolated job contract requires changes for terminal collection state, safe error summaries and transport verification. The inventory fixture acceptance remains in force for isolated work. See the [release assessment](docs/governance/releases/phase-0-foundation.md) and [implementation decisions](docs/governance/ACCEPTANCE_REGISTER.md).
 
