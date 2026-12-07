@@ -138,7 +138,10 @@ services:
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, argus]
 
   argus-broker:
-    image: rabbitmq:4.2.9-alpine@sha256:260a1a45e055e8481ca5665bc4468e94b094200f6a58f11e3be0839adf702011
+    image: argus-broker:4.2.9-local
+    build:
+      context: deployment/queue
+      target: rabbitmq-runtime
     restart: unless-stopped
     mem_limit: ${ARGUS_BROKER_MEMORY:-768m}
     cpus: ${ARGUS_CPU_LIMIT:-2.0}
@@ -160,7 +163,10 @@ services:
       test: [CMD, rabbitmq-diagnostics, -q, check_running]
 
   argus-redis:
-    image: redis:8.6.9-alpine@sha256:3e3576123ca0856a7060fae01421178e45f9965ebff00b012a934b2f34995e00
+    image: argus-redis:8.6.9-local
+    build:
+      context: deployment/queue
+      target: redis-runtime
     <<: *app
     user: redis
     command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, noeviction]

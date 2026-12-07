@@ -8,14 +8,9 @@ RUN uv sync --locked --no-dev --no-install-project
 
 # The runtime image carries the virtual environment and application only, without uv.
 FROM python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
-RUN apt-get update \
+RUN apt-get update -o APT::Update::Error-Mode=any \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade \
-        libpam-modules=1.5.2-6+deb12u3 \
-        libpam-modules-bin=1.5.2-6+deb12u3 \
-        libpam-runtime=1.5.2-6+deb12u3 \
-        libpam0g=1.5.2-6+deb12u3 \
-        libzstd1=1.5.4+dfsg2-5+deb12u1 \
-        zlib1g=1:1.2.13.dfsg-1+deb12u1 \
+        libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
     && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
 WORKDIR /app

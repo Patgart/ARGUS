@@ -34,7 +34,7 @@ jobs:
       - name: Build runtime images
         run: |
           sh scripts/init-env.sh
-          docker compose build argus-backend argus-frontend argus-db argus-gateway
+          docker compose build --no-cache argus-backend argus-frontend argus-db argus-gateway argus-broker argus-redis
       - name: Generate CycloneDX SBOMs for runtime images
         run: |
           mkdir -p sbom
