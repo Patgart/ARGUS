@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+import base64
+import hashlib
+import hmac
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -8,6 +11,7 @@ from uuid import UUID, uuid4
 
 import jwt
 import pytest
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
@@ -159,3 +163,109 @@ def test_readiness_cache_expires() -> None:
     now[0] = 5.0
     cache.get()
     assert probe.call_count == 2
+
+
+ISSUER = "https://issuer.example.test"
+
+
+@pytest.fixture
+def oidc(monkeypatch: pytest.MonkeyPatch) -> tuple[APISettings, rsa.RSAPrivateKey, dict[str, str]]:
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key()))
+    public_jwk["kid"] = "synthetic-signing-key"
+    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", lambda _: {"keys": [public_jwk]})
+    settings = APISettings(
+        environment="production",
+        oidc_issuer=ISSUER,
+        oidc_jwks_url=f"{ISSUER}/jwks",
+        oidc_audience="argus-api",
+    )
+    return settings, private_key, public_jwk
+
+
+def claims(**overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "iss": ISSUER,
+        "sub": "synthetic-user",
+        "aud": "argus-api",
+        "exp": datetime.now(UTC) + timedelta(minutes=5),
+        "roles": ["argus.admin"],
+    }
+    base.update(overrides)
+    return base
+
+
+def test_invalid_tokens_are_rejected(
+    services: Mock, oidc: tuple[APISettings, rsa.RSAPrivateKey, dict[str, str]]
+) -> None:
+    settings, key, jwk = oidc
+    kid = {"kid": jwk["kid"]}
+    public_pem = key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    tokens = {
+        "expired": jwt.encode(
+            claims(exp=datetime.now(UTC) - timedelta(minutes=1)), key, "RS256", headers=kid
+        ),
+        "wrong issuer": jwt.encode(
+            claims(iss="https://attacker.example.test"), key, "RS256", headers=kid
+        ),
+        "missing subject": jwt.encode(
+            {k: v for k, v in claims().items() if k != "sub"}, key, "RS256", headers=kid
+        ),
+        "unsigned": jwt.encode(claims(), None, "none", headers=kid),
+        "hs256 with public key": hmac_token(claims(), public_pem, kid),
+        "foreign signature": jwt.encode(claims(), other_key, "RS256", headers=kid),
+        "unknown kid": jwt.encode(claims(), key, "RS256", headers={"kid": "unknown"}),
+        "malformed": "not-a-jwt",
+    }
+    with TestClient(create_app(settings, services)) as client:
+        for name, token in tokens.items():
+            response = client.get(
+                f"{BASE}/system/status", headers={"Authorization": f"Bearer {token}"}
+            )
+            assert response.status_code == 401, name
+
+
+def hmac_token(payload: dict[str, object], secret: bytes, headers: dict[str, str]) -> str:
+    """Build an HS256 token signed with the RSA public key (algorithm confusion attempt)."""
+    segments = [
+        base64url(json.dumps({"alg": "HS256", "typ": "JWT", **headers}).encode()),
+        base64url(json.dumps(payload, default=lambda value: int(value.timestamp())).encode()),
+    ]
+    signature = hmac.new(secret, ".".join(segments).encode(), hashlib.sha256).digest()
+    return ".".join([*segments, base64url(signature)])
+
+
+def base64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def test_non_list_roles_grant_nothing(
+    services: Mock, oidc: tuple[APISettings, rsa.RSAPrivateKey, dict[str, str]]
+) -> None:
+    settings, key, jwk = oidc
+    token = jwt.encode(claims(roles="argus.admin"), key, "RS256", headers={"kid": jwk["kid"]})
+    with TestClient(create_app(settings, services)) as client:
+        response = client.get(f"{BASE}/system/status", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 403
+
+
+def test_identity_provider_outage_is_503(services: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
+    def unreachable(_: object) -> None:
+        raise jwt.PyJWKClientConnectionError("synthetic outage")
+
+    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", unreachable)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    settings = APISettings(
+        environment="production",
+        oidc_issuer=ISSUER,
+        oidc_jwks_url=f"{ISSUER}/jwks",
+        oidc_audience="argus-api",
+    )
+    token = jwt.encode(claims(), key, "RS256", headers={"kid": "any"})
+    with TestClient(create_app(settings, services)) as client:
+        response = client.get(f"{BASE}/system/status", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "30"

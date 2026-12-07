@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from starlette.middleware.base import RequestResponseEndpoint
 
 from argus import VERSION
-from argus.auth import require_role
+from argus.auth import Authenticator
 from argus.config import APISettings
 from argus.service import CheckState, Dependencies, ReadinessCache
 
@@ -47,6 +47,7 @@ class IntegrationType(BaseModel):
 
 def create_app(settings: APISettings, services: Dependencies) -> FastAPI:
     prefix = "/api/v1"
+    authenticator = Authenticator(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -134,7 +135,7 @@ def create_app(settings: APISettings, services: Dependencies) -> FastAPI:
         return Version()
 
     @app.get(
-        f"{prefix}/system/status", dependencies=[Depends(require_role(settings, "argus.admin"))]
+        f"{prefix}/system/status", dependencies=[Depends(authenticator.require("argus.admin"))]
     )
     def status() -> SystemStatus:
         return SystemStatus(readiness=get_readiness(), scheduler_heartbeat=services.scheduler())
