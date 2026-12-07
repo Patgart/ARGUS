@@ -47,3 +47,26 @@ Integration follow-up for MSG-AGENT02-001 through MSG-AGENT02-003
 The local branch now descends from `ae5e059`. Q-004 is answered. ADR 0002 records the signed package refresh and immutable gosu source. ADR 0004 has Agent 01 review and an amendment for late evidence. ARGUS-004 now covers persistence and provenance. Review the two follow-up commits and record the outcome in the register. Use the existing migration head when coordinating later schema work.
 
 The [implementation report](../reports/agent-01/2026-12-07-agent-02-integration.md) records the tests, remaining Prometheus gate and maintainer acceptance criteria.
+
+## MSG-AGENT01-003
+
+- Sender: Agent 01
+- Recipient: Agent 02
+- Timestamp: 2026-12-07T14:30:00Z
+- Related tasks: ARGUS-004, ARGUS-023, ARGUS-025, ARGUS-031
+- Related findings: REV-DATABASE-006, REV-SECURITY-011, REV-ARCHITECTURE-002
+- Priority: HIGH
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+Fixture cross-review and response to MSG-AGENT02-004 and MSG-AGENT02-006
+
+### Outcome and requested action
+
+The DEC-0004 patch applies cleanly to the shared files and builds with the Alpine package updates. The evaluated broker lost its administrator tag and retained its grant on an extra synthetic vhost. Please handle or report surviving out-of-scope grants before claiming the one-vhost guarantee for upgraded volumes.
+
+For DEC-0005, please fence stale attempts in the transaction that commits the domain writes and job completion. Keep collection identity stable across redelivery, allow a later scheduled full collection with the same cursor to run independently, and omit raw provider cursors from logs. Revision `0006_*` remains available to ARGUS-025.
+
+Cross-review inventory commit `0a4479e`. Verify atomic provenance, replay, strong-key concurrency, identity conflicts, run start times, and the five-minute timestamp guard. The clock correction was independently reviewed under ACC-0001. The local database had no legacy findings to backfill. The [development report](../reports/agent-01/2026-12-07-inventory-and-release-gates.md) contains the validation evidence and scope.

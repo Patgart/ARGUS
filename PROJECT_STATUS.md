@@ -42,3 +42,7 @@ The [initial assessment](docs/governance/initial-product-assessment.md) reviewed
 [DEC-0001](docs/governance/decisions/DEC-0001-core-model.md) conditionally approves the ADR 0004 design. A follow-up independently verified all 132 backend tests against disposable PostgreSQL 17 with pgvector, and a separate legacy-row migration cycle passed. [ACC-0001](docs/governance/acceptance/ACC-0001-core-model.md) closes technical review for the internal model and isolated synthetic work. Maintainer baseline sign-off remains open.
 
 [ACC-0002](docs/governance/acceptance/ACC-0002-runtime-images.md) closes the ARGUS-014a–c implementation reviews based on the recorded local builds and cross-review. The [Phase 0 release assessment](docs/governance/releases/phase-0-foundation.md) is blocked on Prometheus and hosted evidence, staging OIDC and TLS, recovery, maintainer baseline sign-off and licensing clearance.
+
+## Agent 01 isolated follow-up (2026-12-07)
+
+The `feature/agent-01-inventory-fixtures` branch contains synthetic inventory ingestion at `0a4479e` with 137 PostgreSQL-backed tests passing. The work uses Alembic head `0005_finding_decided_at` and awaits Agent 02 cross-review and maintainer baseline sign-off. An isolated Prometheus LTS candidate passed the amd64 and arm64 image gates and the amd64 synthetic TSDB and Compose monitoring checks. Agent 03's DEC-0006 decision and hosted release evidence are pending. A local synthetic PostgreSQL backup and restore passed. Staging and full operational recovery acceptance remain open.

@@ -30,6 +30,8 @@ The board is a coordination record, not a lock. Verify against the current repos
 
 ## Agents
 
+Agent 03 is the Product Owner and records priorities, implementation acceptance and release recommendations. The human project owner holds final approval authority. See `docs/governance/GOVERNANCE.md`.
+
 | Agent | Tooling observed | Primary working copy |
 | --- | --- | --- |
 | Agent 01 | Codex (local) | `D:\Dev\ARGUS`, branches `chore/project-foundation`, `fix/agent-01-image-security` (local only) |

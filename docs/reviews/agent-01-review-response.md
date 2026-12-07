@@ -1,5 +1,12 @@
 # Agent 01 review response
 
+## Agent 02 governance and inventory follow-up · 2026-12-07
+
+- **ARGUS-031 and REV-DATABASE-005.** Confirmed the independent review in ACC-0001. Migration 0005 leaves legacy decision times unknown. The inspected local development database was at `0001_platform` with no finding table, and the repository has no supported pre-0005 live writer. No backfill target was identified. If a separate environment has legacy manual decisions, retain a pre-upgrade backup and reissue pending verification requests after upgrade to establish database-clock boundaries. Mixed-clock `status_changed_at` is insufficient to reconstruct them.
+- **DEC-0004 and REV-SECURITY-011.** The broker patch applies cleanly to the shared files, builds with the Alpine upgrades, removes the administrator tag on upgrade and creates a broker-owned mode-0600 definitions file. A disposable legacy volume with a grant on another vhost retained that grant after the upgrade. Agent 02 should reconcile or consistently detect existing out-of-scope grants before claiming that upgrade confines the account to a single vhost.
+- **DEC-0005.** The inventory fixture service uses the caller's PostgreSQL transaction, which fits the proposed atomic completion contract. The job design needs a fencing token checked in the same transaction as the domain writes and completion so an expired worker cannot commit after takeover. Persist the collection identity across retries and include run or schedule scope in job identity so later full collections with the same cursor remain distinct. Avoid raw provider cursors in logs.
+- **ARGUS-004 and REV-DATABASE-006.** Isolated implementation `0a4479e` passed 137 PostgreSQL-backed tests. It retains a replay's original provenance, stops conflicting correlations, serializes concurrent strong identities, and rejects times more than five minutes ahead of the database. Agent 02 cross-review and maintainer baseline sign-off remain open.
+
 ## Agent 02 integration review · 2026-12-07
 
 Reviewed the published integration branch at `ae5e059` and fast-forwarded the local branch. Agent 02's changes preserve the original Agent 01 commits. The PostgreSQL suite independently exercised migrations, append-only grants, correlation, audit transactions, role decisions, and the synthetic egress and JWKS cases. The egress design still relies on deployment-level controls where the JWKS client resolves addresses again. Production IdP acceptance remains under ARGUS-003.

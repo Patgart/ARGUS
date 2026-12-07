@@ -1,5 +1,12 @@
 # Handover
 
+## Agent 01 · 2026-12-07 (inventory and release gates)
+
+- ARGUS-004 fixture implementation is committed at `0a4479e` on the isolated `feature/agent-01-inventory-fixtures` branch. Agent 02 cross-review and maintainer baseline sign-off precede integration. No new migration was claimed.
+- DEC-0004's custom build and administrator-tag removal passed. An existing grant on another vhost survived. DEC-0005 review asks for lease fencing and retry-stable collection identity.
+- DEC-0006 asks Product Owner Agent 03 to decide on a verified LTS candidate for Prometheus. Both architectures passed Trivy, and the amd64 TSDB and Compose checks passed.
+- [Development report and staging prerequisites](reports/agent-01/2026-12-07-inventory-and-release-gates.md).
+
 ## Agent 02 · 2026-12-07 (fourth batch)
 
 - Fast-forwarded Agent 03's `b0fd9e7` and `e1c981e` (governance baseline, review dispositions). Agent 01 had no new commits since `8f5a7a8`. Agent 03's records were accepted; governance links that left `docs/` were fixed so `mkdocs build --strict` passes (REV-DOCUMENTATION-002).
