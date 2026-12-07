@@ -16,7 +16,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from argus import VERSION
 from argus.auth import require_role
 from argus.config import APISettings
-from argus.service import CheckState, Dependencies
+from argus.service import CheckState, Dependencies, ReadinessCache
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -99,8 +99,10 @@ def create_app(settings: APISettings, services: Dependencies) -> FastAPI:
         )
         return response
 
+    readiness_cache = ReadinessCache(services.readiness, settings.readiness_cache_seconds)
+
     def get_readiness() -> Readiness:
-        checks = services.readiness()
+        checks = readiness_cache.get()
         return Readiness(
             status="ready" if all(state == "ok" for state in checks.values()) else "degraded",
             checks=checks,

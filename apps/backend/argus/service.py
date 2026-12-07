@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+from time import monotonic
 from typing import Literal
 
 from kombu.exceptions import OperationalError
@@ -72,6 +74,33 @@ class Dependencies:
     def close(self) -> None:
         self.engine.dispose()
         self.redis.close()
+
+
+class ReadinessCache:
+    """Coalesce readiness probes so public requests cannot multiply dependency connections.
+
+    Concurrent callers wait for the probe in flight; results are reused for ``ttl`` seconds.
+    """
+
+    def __init__(
+        self,
+        probe: Callable[[], dict[str, CheckState]],
+        ttl: float,
+        clock: Callable[[], float] = monotonic,
+    ) -> None:
+        self._probe = probe
+        self._ttl = ttl
+        self._clock = clock
+        self._lock = Lock()
+        self._value: dict[str, CheckState] | None = None
+        self._checked = 0.0
+
+    def get(self) -> dict[str, CheckState]:
+        with self._lock:
+            if self._value is None or self._clock() - self._checked >= self._ttl:
+                self._value = self._probe()
+                self._checked = self._clock()
+            return dict(self._value)
 
 
 def run_check(check: Callable[[], None]) -> CheckState:

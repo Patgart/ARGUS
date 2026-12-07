@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
 from uuid import UUID, uuid4
@@ -11,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from argus.api import create_app
 from argus.config import APISettings
-from argus.service import Dependencies
+from argus.service import Dependencies, ReadinessCache
 
 DEV_TOKEN = "synthetic-dev-token-for-unit-tests-only"  # noqa: S105
 BASE = "/api/v1"
@@ -122,3 +124,38 @@ def test_oidc_validates_signature_audience_and_roles(
         assert client.get(path, headers=allowed).status_code == 200
         assert client.get(path, headers=credentials("argus-api", [])).status_code == 403
         assert client.get(path, headers=wrong_audience).status_code == 401
+
+
+def test_readiness_probes_are_coalesced_and_cached(services: Mock) -> None:
+    calls = 0
+    release = threading.Event()
+
+    def slow_probe() -> dict[str, str]:
+        nonlocal calls
+        calls += 1
+        release.wait(2)
+        return {"database": "ok", "schema": "ok", "broker": "ok", "cache": "ok"}
+
+    services.readiness.side_effect = slow_probe
+    settings = APISettings(environment="test", readiness_cache_seconds=30)
+    with TestClient(create_app(settings, services)) as client:
+        with ThreadPoolExecutor(max_workers=20) as pool:
+            futures = [pool.submit(client.get, f"{BASE}/ready") for _ in range(20)]
+            release.set()
+            statuses = {future.result().status_code for future in futures}
+        assert client.get(f"{BASE}/ready").status_code == 200
+    assert statuses == {200}
+    assert calls == 1
+
+
+def test_readiness_cache_expires() -> None:
+    now = [0.0]
+    probe = Mock(return_value={"database": "ok"})
+    cache = ReadinessCache(probe, ttl=5, clock=lambda: now[0])
+    cache.get()
+    now[0] = 4.9
+    cache.get()
+    assert probe.call_count == 1
+    now[0] = 5.0
+    cache.get()
+    assert probe.call_count == 2

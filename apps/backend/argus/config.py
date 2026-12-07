@@ -52,6 +52,7 @@ class APISettings(Settings):
     oidc_issuer: str = ""
     oidc_audience: str = ""
     oidc_jwks_url: str = ""
+    readiness_cache_seconds: float = Field(default=5.0, ge=0, le=60)
 
     @model_validator(mode="after")
     def validate_auth(self) -> "APISettings":
