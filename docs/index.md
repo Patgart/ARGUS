@@ -8,3 +8,5 @@ ARGUS is a self-hosted vulnerability and exposure management platform. Phase 0 p
 - [Versioned API](api/platform.md)
 - [Threat model](security/threat-model.md)
 - [Initialisation report](development/initialisation-report.md)
+- [Product governance](governance/GOVERNANCE.md)
+- [Initial product assessment](governance/initial-product-assessment.md)

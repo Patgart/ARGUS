@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | ARGUS-001 | P0 | Implemented | — | Traceable Phase 0 application, versioned API, pinned builds, workflows and operator docs exist |
 | ARGUS-002 | P0 | Verified locally | ARGUS-001 | All long-lived services healthy, migrations exit successfully, Playwright and worker/Beat probes pass through Compose |
-| ARGUS-003 | P0 | Planned | ARGUS-002 | Validate API credentials and roles against staging OIDC, TLS termination and rehearsed recovery |
+| ARGUS-003 | P0 | Awaiting maintainer staging prerequisites. Agent 01 leads evidence | ARGUS-002, ARGUS-027 | Verify staging access-token and role semantics, TLS, restricted egress, IdP outage and rotation behaviour, and rehearsed recovery. See [DEC-0002](docs/governance/decisions/DEC-0002-oidc-egress.md) |
 | ARGUS-014 | P0 | Partial. All eight images have local SBOMs. Prometheus and hosted CI remain open. Owner Agent 01 | ARGUS-001 | All deployment images pass the fixable high and critical gate, with CycloneDX SBOMs produced by hosted CI. See [review response](docs/reviews/agent-01-review-response.md) |
 | ARGUS-004 | P1 | Identity rules implemented under ARGUS-020. Transactional ingestion planned | ARGUS-020 | Persist asset correlation and source observations idempotently and validate source/run/asset provenance with synthetic fixtures. Bound future `observed_at` values and take run start times from the database (REV-DATABASE-006) |
 | ARGUS-005 | P1 | Planned | ARGUS-004 | Read-only NetBox and CrowdStrike fixture ingestion is repeatable and idempotent |
@@ -21,17 +21,19 @@
 | ARGUS-017 | P0 | Verified locally (Agent 02) | — | Gateway sends CSP, Permissions-Policy and COOP, rate-limits `/api/` with 429, sets proxy timeouts; dashboard and Swagger still render |
 | ARGUS-018 | P0 | Verified locally (Agent 02) | — | Single JWKS client; IdP outage returns 503; tests for expired, wrong issuer, `alg=none`, HS256 confusion, unknown `kid` return 401 |
 | ARGUS-019 | P0 | Verified locally (Agent 02) | — | `argus.egress` rejects private, loopback, link-local, metadata and userinfo destinations by default with tested CIDR allow overrides; ADR 0003 |
-| ARGUS-020 | P0 | Reviewed by Agent 01 with amendment. Maintainer ADR acceptance pending | ARGUS-015 | ADR 0004, core migrations, idempotent multi-source finding correlation, and lifecycle tests for incomplete runs and delayed evidence |
+| ARGUS-020 | P0 | Agent 03 conditionally approved design. Independent review and maintainer acceptance pending | ARGUS-015, ARGUS-031 | Verify core migrations and finding lifecycle for incomplete, delayed and clock-skewed evidence. See [ACC-0001](docs/governance/acceptance/ACC-0001-core-model.md) |
 | ARGUS-021 | P1 | Verified locally (Agent 02) | — | Backend runtime image without uv; Redis `noeviction`; API container probe uses `/health`; `pids_limit` everywhere; stack healthy |
-| ARGUS-022 | P1 | Planned (maintainer) | — | Workflows pass on GitHub; `main` protected with required checks; private vulnerability reporting enabled |
+| ARGUS-022 | P0 | Planned (maintainer). Gates Phase 0 release | — | Workflows pass on GitHub for the proposed commit and retain test, scan and SBOM artifacts. Protect `main` with required checks and enable private vulnerability reporting |
 | ARGUS-023 | P1 | Planned | ARGUS-021 | Application broker users have no tags and vhost-scoped permissions only |
 | ARGUS-024 | P1 | Verified locally (Agent 02) | ARGUS-020 | JSON logs with timestamp and route; audited operations write `audit_event` atomically |
 | ARGUS-025 | P1 | Planned | ARGUS-020 | Job contract ADR (idempotency, acks_late, time limits, retries, routing) and conforming tasks |
 | ARGUS-026 | P1 | Planned | ARGUS-019, ARGUS-020 | SDK contracts define collection completeness, secret resolution, double scan-scope enforcement, AI locality without fallback |
-| ARGUS-027 | P1 | Planned | — | Scripted backup with automated restore test; rotation and upgrade runbooks |
+| ARGUS-027 | P1 | Planned. Recovery evidence gates staging and release | — | Scripted backup with independently reviewed restore test, verified upgrade and rollback or restore, and a credential rotation runbook |
 | ARGUS-028 | P2 | Planned | ARGUS-022 | Release workflow publishes signed, digest-pinned images with SBOM and provenance |
 | ARGUS-029 | P2 | Planned (maintainer) | — | Specialist-reviewed contribution terms for Apache-2.0 SDK paths; Redis licence election recorded |
 | ARGUS-030 | P3 | Planned | — | Dev overlay refuses non-loopback binding; option to require authentication for API docs |
 
 
 Review findings behind ARGUS-015 to ARGUS-030 are listed in [the Agent 02 remediation plan](docs/reviews/agent-02-remediation-plan.md) and `.agent/REVIEW_REGISTER.md`.
+
+ARGUS-032 completed the [initial governance baseline](docs/governance/initial-product-assessment.md). Implementation follow-ups remain with their backlog and task-board owners.

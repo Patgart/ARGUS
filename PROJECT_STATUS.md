@@ -34,3 +34,9 @@ Branch `review/agent-02-initial-assessment`, published as `claude/project-thread
 - Validate the Ubuntu deployment with a real staging OIDC provider and TLS endpoint. Optional capabilities beyond the monitoring probe are design contracts.
 
 See the [initialisation report](docs/development/initialisation-report.md) for the original baseline and the [Agent 01 review response](docs/reviews/agent-01-review-response.md) for the image remediation and follow-up checks.
+
+## Agent 03 governance baseline (2026-12-07)
+
+The [initial assessment](docs/governance/initial-product-assessment.md) reviewed integrated commit `1fe568a`. Agent 03 reproduced 119 backend tests, with 13 database integration cases skipped, and confirmed one Alembic head at `0005_finding_decided_at`. Agent 02's PostgreSQL and Compose evidence is recorded above. The later Compose run used a local image override. Docker daemon access was denied by the governance sandbox.
+
+[DEC-0001](docs/governance/decisions/DEC-0001-core-model.md) conditionally approves the ADR 0004 design. Independent review of the database-clock correction and maintainer baseline acceptance are still open. The [Phase 0 release assessment](docs/governance/releases/phase-0-foundation.md) is blocked on the Prometheus gate and hosted evidence, staging OIDC and TLS, recovery, independent acceptance and licensing clearance.

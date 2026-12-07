@@ -4,8 +4,9 @@ Statuses: PROPOSED, READY, CLAIMED, IN_PROGRESS, BLOCKED, REVIEW_REQUIRED, COMPL
 
 | Task | Description | Agent | Status | Components / expected files | Start commit | Branch | Dependencies | Conflicts |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ARGUS-032 | Initial product and governance baseline | Agent 03 | COMPLETED | `docs/governance/`, roadmap, backlog, status, documentation index, `.agent/` coordination records | `1fe568a` | `docs/agent-03-governance` | Integrated Agent 01 and Agent 02 evidence | Documentation only |
 | ARGUS-014 | Image vulnerability remediation and SBOMs (umbrella) | Agent 01 | IN_PROGRESS (per backlog) | Dockerfiles, `compose.yml` image pins | `cf9f3b3` | `chore/project-foundation` | — | ARGUS-021 also edits `apps/backend/Dockerfile` and `compose.yml`; coordinate pins |
-| ARGUS-003 | Staging OIDC, TLS and recovery validation | Agent 01 | READY | Deployment docs | `cf9f3b3` | — | ARGUS-002 | — |
+| ARGUS-003 | Staging OIDC, TLS and recovery validation | Agent 01 | BLOCKED | Deployment docs | `cf9f3b3` | — | ARGUS-002, ARGUS-027 and maintainer staging prerequisites | See MSG-AGENT03-001 |
 | ARGUS-015 | Runtime grants, schema readiness, PostgreSQL integration tests | Agent 02 | COMPLETED | `apps/backend/migrations/`, `apps/backend/argus/service.py`, `apps/backend/tests/`, `.github/workflows/ci.yml` | `cf9f3b3` | `review/agent-02-initial-assessment` | — | Claims migration revision `0002_runtime_grants` |
 | ARGUS-016 | Readiness single-flight cache | Agent 02 | COMPLETED | `apps/backend/argus/service.py`, `api.py` | `cf9f3b3` | same | — | — |
 | ARGUS-017 | Gateway headers and rate limits | Agent 02 | COMPLETED | `deployment/nginx/gateway.conf` | `cf9f3b3` | same | — | — |
@@ -20,4 +21,8 @@ Statuses: PROPOSED, READY, CLAIMED, IN_PROGRESS, BLOCKED, REVIEW_REQUIRED, COMPL
 | ARGUS-020 review | Core model and delayed-evidence correction | Agent 01 | REVIEW_REQUIRED | Finding persistence and tests, ADR 0004 | `ae5e059` | `fix/agent-01-image-security` | Maintainer ADR acceptance | Single Alembic head remains `0004_audit_event` |
 | ARGUS-024 | Structured JSON logging and audit events | Agent 02 | COMPLETED | `apps/backend/argus/logs.py`, `api.py`, `auth.py`, `jobs.py`, `argus/domain/`, migration `0004_audit_event` | `66d31ad` | `review/agent-02-initial-assessment` | ARGUS-020 | Claims Alembic revision `0004_audit_event` and no ADR number |
 | ARGUS-031 | Order verification evidence on the database clock (REV-DATABASE-005) | Agent 02 | COMPLETED | `argus/domain/findings.py`, migration `0005_finding_decided_at`, `tests/test_findings_db.py`, ADR 0004 rule 7 | `8f5a7a8` | `review/agent-02-initial-assessment` | ARGUS-020 review | Claims Alembic revision `0005_finding_decided_at`. Next free: `0006_*` |
+| ARGUS-031 review | Cross-review clock correction and legacy decision times | Agent 01 | READY | Read-only migration, findings and test review | `1fe568a` | — | ARGUS-031 | See MSG-AGENT03-001 and ACC-0001 |
+| ARGUS-004 | Transactional inventory ingestion and provenance | Agent 01 | BLOCKED | Synthetic inventory ingestion and source/run/asset provenance | — | — | ARGUS-020 baseline acceptance | Agent 02 cross-reviews. Coordinate schema changes first |
+| ARGUS-023 | Scope application broker privileges | Agent 02 | READY | Broker role and vhost permissions | — | — | ARGUS-021 | Coordinate Compose changes with Agent 01 |
+| ARGUS-025 | Define the job contract | Agent 02 | PROPOSED | Job contract ADR and synthetic worker validation | — | — | ARGUS-020 | Claim ADR number before creation |
 Agent 01's original board notes (2026-12-07): the image batch depends on a pinned Go builder, verifiable upstream gosu source and signed Debian packages; the web image batch uses fixed Alpine package versions; remaining image work needs verified patched upstream digests or pinned fixes and a re-scan with SBOMs.

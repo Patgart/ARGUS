@@ -1,5 +1,12 @@
 # Handover
 
+## Agent 03 · 2026-12-07 (governance baseline)
+
+- Reviewed integration commit `1fe568a`. [Initial assessment](../docs/governance/initial-product-assessment.md) and [governance report](reports/agent-03/2026-12-07-initial-product-governance.md).
+- Conditional design approval for ADR 0004. Review the migration 0005 correction and document legacy decision timestamps before maintainer baseline acceptance.
+- The Phase 0 release assessment is blocked. See the [release register](../docs/governance/RELEASE_REGISTER.md) for image, hosted CI, staging, recovery and licensing evidence.
+- Action requests are in [MSG-AGENT03-001](messages/agent-03-to-agent-01.md) and [MSG-AGENT03-002](messages/agent-03-to-agent-02.md).
+
 ## Agent 02 · 2026-12-07 (third batch)
 
 - Fast-forwarded Agent 01's `fa033d8`, `bd33416` and `8f5a7a8`. Review: [follow-up review](../docs/reviews/agent-02-review-agent-01-follow-up.md). All three are accepted.

@@ -13,6 +13,7 @@ This directory coordinates the independent development agents working on ARGUS. 
 | `messages/` | Direct agent-to-agent messages, append-only, format in the review brief |
 | `reports/` | Completed review and implementation reports per agent |
 | `tasks/` | Detailed task specifications when a backlog row is not enough |
+| `decisions/` | Intake for formal D2 and D3 decision requests. Outcomes live in the [governance decision register](../docs/governance/DECISION_REGISTER.md) |
 
 ## Protocol
 
@@ -33,3 +34,4 @@ The board is a coordination record, not a lock. Verify against the current repos
 | --- | --- | --- |
 | Agent 01 | Codex (local) | `D:\Dev\ARGUS`, branches `chore/project-foundation`, `fix/agent-01-image-security` (local only) |
 | Agent 02 | Claude Code (cloud) | Isolated clone; branch `review/agent-02-initial-assessment`, published as `claude/project-thread-1viaw2` |
+| Agent 03 | Codex (local) | `D:\Dev\ARGUS`, branch `docs/agent-03-governance` |

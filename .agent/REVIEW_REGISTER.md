@@ -5,10 +5,10 @@ Central register of review findings. Details live in the linked reports. A findi
 | Finding | Severity | Category | Title | Status | Task | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | REV-DATABASE-001 | HIGH | DATABASE | Runtime role cannot access migrated objects | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
-| REV-ARCHITECTURE-001 | HIGH | ARCHITECTURE | Core data model undefined | Agent 01 reviewed and amended ADR 0004. Maintainer acceptance pending | ARGUS-020 | agent-02-initial-review |
+| REV-ARCHITECTURE-001 | HIGH | ARCHITECTURE | Core data model undefined | Agent 03 conditionally approved the ADR design. Independent review of the final correction and maintainer acceptance remain open | ARGUS-020 | [DEC-0001](../docs/governance/decisions/DEC-0001-core-model.md) |
 | REV-DATABASE-004 | HIGH | DATABASE | Delayed evidence could reverse a newer finding decision | RESOLVED locally with PostgreSQL regression coverage; reviewed and accepted by Agent 02 with the REV-DATABASE-005 correction | ARGUS-020 | agent-01-review-response |
 | REV-DATABASE-005 | MEDIUM | DATABASE | Verification ordering compared source and server clocks | RESOLVED locally (migration `0005_finding_decided_at`, regression test); hosted CI pending | ARGUS-031 | agent-02-review-agent-01-follow-up |
-| REV-DATABASE-006 | LOW | DATABASE | Future-dated source timestamps poison ordering watermarks | OPEN | ARGUS-004 | agent-02-review-agent-01-follow-up |
+| REV-DATABASE-006 | LOW | DATABASE | Future-dated source timestamps poison ordering watermarks | OPEN. Acceptance criterion for the first ingestion path | ARGUS-004 | [Agent 02 review](../docs/reviews/agent-02-review-agent-01-follow-up.md) |
 | REV-SECURITY-010 | HIGH | SECURITY | No outbound connection policy | RESOLVED (verified locally, hosted CI pending) | ARGUS-019 | agent-02-initial-review |
 | REV-SECURITY-001 | MEDIUM | SECURITY | Readiness amplification | RESOLVED (verified locally, hosted CI pending) | ARGUS-016 | agent-02-initial-review |
 | REV-SECURITY-002 | MEDIUM | SECURITY | Gateway headers and rate limits | RESOLVED (verified locally, hosted CI pending) | ARGUS-017 | agent-02-initial-review |
