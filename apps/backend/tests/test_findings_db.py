@@ -204,7 +204,7 @@ def test_verification_orders_evidence_on_the_server_clock(engine: Engine) -> Non
         def absent(run_id: UUID, at: datetime) -> None:
             record_absence(c, run_id, finding, at, covers_asset=True, detects_vulnerability=True)
 
-        ahead = datetime.now(UTC) + timedelta(days=1)
+        ahead = datetime.now(UTC) + timedelta(minutes=1)
         request()
         # A run that started before the request cannot verify it, even if the source clock
         # runs ahead of the database.
@@ -222,14 +222,14 @@ def test_verification_orders_evidence_on_the_server_clock(engine: Engine) -> Non
         record_detection(
             c,
             fresh_run(c, source),
-            Detection(asset, vulnerability, Confidence.CONFIRMED, ahead + timedelta(hours=1)),
+            Detection(asset, vulnerability, Confidence.CONFIRMED, ahead + timedelta(seconds=1)),
         )
         assert status_of(c, finding) == "open"
         request()
         record_detection(
             c,
             run(c, source, "succeeded", "complete", T0 + timedelta(hours=2)),
-            Detection(asset, vulnerability, Confidence.CONFIRMED, ahead + timedelta(days=1)),
+            Detection(asset, vulnerability, Confidence.CONFIRMED, ahead + timedelta(seconds=2)),
         )
         assert status_of(c, finding) == "pending_verification"
         record_detection(

@@ -29,6 +29,7 @@ from argus.domain.lifecycle import (
     on_detected,
     on_manual,
 )
+from argus.domain.provenance import require_observation_match, validate_observed_at
 
 SYSTEM_ACTOR = "argus.lifecycle"
 
@@ -46,6 +47,11 @@ class Detection:
 
 def record_detection(connection: Connection, run_id: UUID, detection: Detection) -> Transition:
     """Record that a source reported the vulnerability on the asset component."""
+    validate_observed_at(connection, detection.observed_at)
+    if detection.observation_id is not None:
+        require_observation_match(
+            connection, detection.observation_id, run_id, detection.asset_id, detection.observed_at
+        )
     initial = on_detected(None, detection.confidence)
     inserted = connection.execute(
         text(
@@ -111,6 +117,7 @@ def record_absence(
     detects_vulnerability: bool,
 ) -> Transition:
     """Record that a collection run did not report an existing finding."""
+    validate_observed_at(connection, observed_at)
     run = connection.execute(
         text("SELECT status, completeness FROM collection_run WHERE id = :id"), {"id": run_id}
     ).one()
