@@ -11,3 +11,6 @@ nav:
   - API: api/platform.md
   - Threat model: security/threat-model.md
   - Initialisation report: development/initialisation-report.md
+  - Reviews:
+      - Agent 02 initial review: reviews/agent-02-initial-review.md
+      - Agent 02 remediation plan: reviews/agent-02-remediation-plan.md
