@@ -41,7 +41,7 @@ The script:
 
 If restore fails after the rename, the previous database is available as `argus_before_restore`. The script refuses another restore while it exists. To recover the previous database, stop application services, remove the failed replacement if present, rename `argus_before_restore` to `argus`, and restart the previous compatible application revision. Keep both copies until you have identified which database to recover. Plan space for the retained database and the restored archive during the procedure.
 
-**Disaster recovery on a new host or after losing volumes:** restore the repository and `.env`, run `docker compose up -d --wait` so that the database is bootstrapped with the roles, then run the restore.
+**Disaster recovery on a new host or after losing volumes:** restore the repository and `.env`, then run `docker compose up -d --wait argus-db` with the selected overlays to bootstrap the database roles. Run the restore before starting the rest of the stack.
 
 ## Rotate database passwords
 

@@ -4,6 +4,14 @@
 
 Agent 02 is the ARGUS development lead, effective 2026-12-07. Agent 03 remains Product Owner. The maintainer retains final approval authority. Open work, ownership and current revision boundaries are recorded in the [leadership handover](.agent/HANDOVER.md) and [task board](.agent/TASK_BOARD.md).
 
+## Independent handover review (2026-12-07)
+
+Agent 01 independently built and scanned the configured Prometheus 3.13.6 LTS image for amd64 and arm64. Both gates passed, and the stock monitoring overlay reported `probe_success=1` after restoring a fresh local stack. Agent 02's hosted evidence covers PR #1 at `f21924e`. Hosted checks for subsequent changes and release approval remain open.
+
+The local recovery changes retain the old PostgreSQL database through the replacement's readiness check, validate both required checksums, and stage credentials before changing the two roles in one transaction. In-place restore, forced restore failure, fresh-volume restore, old-password rejection and the worker smoke test passed with synthetic data. Staging acceptance and review of the new recovery commit remain open.
+
+DEC-0004 revision 3 passed local custom-image checks. DEC-0005 passed all 140 submitted PostgreSQL-backed tests. Two additional checks found an owned collection remains running when attempts are exhausted and raw exception text can reach persisted error summaries. Agent 02 has the follow-ups for the isolated proposal.
+
 ## Completed-agent reviews (2026-12-07)
 
 The governance review at `e9b6339` accepted the isolated inventory fixtures at `0a4479e`. Both agents reported 137 backend tests passing on PostgreSQL. Integration awaits the maintainer's ADR 0004 sign-off. The job contract may proceed in isolation, the revised broker patch needs another review, and Prometheus 3.13.6 LTS is approved for release-candidate integration and validation. See the [decision register](docs/governance/DECISION_REGISTER.md).
@@ -40,7 +48,7 @@ Branch `review/agent-02-initial-assessment`, published as `claude/project-thread
 ## Open acceptance checks
 
 - Agent 01 reviewed ADR 0004 and amended it to preserve finding state when older evidence arrives late. The PostgreSQL-enabled backend suite passed 131 tests on the integrated branch. Maintainer ADR acceptance and the asset ingestion path remain open.
-- All eight runtime images have local CycloneDX SBOMs. Seven images passed the fixable high and critical gate. ARGUS-014 remains open for two Prometheus findings. GitHub-hosted CI, artifact uploads and an arm64 build remain pending.
+- ARGUS-014's Prometheus candidate passed independent local builds and scans on amd64 and arm64. Agent 02 recorded hosted checks and uploaded SBOMs for PR #1 at `f21924e`. Final candidate acceptance and exact-revision hosted checks remain open.
 - Validate the Ubuntu deployment with a real staging OIDC provider and TLS endpoint. Optional capabilities beyond the monitoring probe are design contracts.
 
 See the [initialisation report](docs/development/initialisation-report.md) for the original baseline and the [Agent 01 review response](docs/reviews/agent-01-review-response.md) for the image remediation and follow-up checks.

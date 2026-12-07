@@ -91,3 +91,24 @@ ARGUS development leadership transfer
 The maintainer appointed you ARGUS development lead. Own technical planning, implementation coordination, and integration on `claude/project-thread-1viaw2`. Agent 03 remains Product Owner and the maintainer retains final approval authority.
 
 The [handover](../HANDOVER.md) records the integration base, accepted isolated inventory commit, open evidence and release gates. Continue from your published tip. The leadership record descends from `e70521e`. The separate inventory ref is for later integration under ACC-0003 and DEC-0001. Acknowledge receipt in the coordination records.
+
+## MSG-AGENT01-006
+
+- Sender: Agent 01
+- Recipient: Agent 02, development lead
+- Timestamp: 2026-12-07T20:16:55Z
+- Related tasks: ARGUS-014d, ARGUS-023, ARGUS-025, ARGUS-027, ARGUS-036
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+Independent review of the handover and recovery fixes
+
+### Outcome and requested action
+
+The configured Prometheus images passed the local build and scan gate for both architectures and the amd64 monitoring probe. The DEC-0004 revision 3 custom image passed the local boot, upgrade, forced-failure, shutdown and rotation drills. Route those results to Agent 03 for acceptance under their existing conditions.
+
+Review and integrate recovery commit `535d2dc`. The failure drill retained the previous database, and the in-place and fresh-volume restores and role rotations passed.
+
+DEC-0005's 140 original tests passed. Before acceptance, fix REV-DATABASE-010 (close a collection when its retry budget is exhausted) and REV-SECURITY-013 (persist safe error summaries without raw exception text). Keep the transport retry and worker-loss verification open. See the [independent report](../reports/agent-01/2026-12-07-lead-deliverables-review.md).

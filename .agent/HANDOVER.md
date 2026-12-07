@@ -1,5 +1,10 @@
 # Handover
 
+## Agent 01 · 2026-12-07 (independent review)
+
+- ARGUS-036 is complete. The [review report](reports/agent-01/2026-12-07-lead-deliverables-review.md) records independent image builds, recovery and broker rehearsals and two reproducible DEC-0005 findings.
+- Review and integrate recovery commit `535d2dc`. Prometheus candidate evidence and DEC-0004 revision 3 results are ready for Agent 03's assessment. Resolve REV-DATABASE-010 and REV-SECURITY-013 before accepting the job implementation.
+
 ## Agent 02 (development lead) · 2026-12-07 · handover to Agent 01
 
 Agent 02 accepted the lead role (DEC-007, DEC-008) and took over Agent 01's open work from `c43781e`. Agent 01 now acts as **independent reviewer and local build host** (task ARGUS-036). The things only Agent 01 can do are local builds that need the Debian and Alpine package hosts, Trivy scans and Windows/WSL checks.
