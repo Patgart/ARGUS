@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Updated RabbitMQ and Redis runtime libraries, and switched custom runtime builds to targeted security upgrades from signed repositories. PostgreSQL now builds gosu from its upstream Git commit.
+- Preserved newer finding workflow decisions when older evidence arrives after them, while retaining the evidence and correcting first and last detection timestamps.
+
 - Added JSON logging for API and workers with route templates instead of raw paths, security events for failed authentication, and an append-only audit trail for manual finding status changes (migration `0004_audit_event`).
 - Added the core data model for provenance, assets, findings and append-only evidence with a deterministic finding lifecycle (ADR 0004, proposed).
 - Added an outbound connection policy that blocks internal and metadata destinations unless explicitly allowed, applied to JWKS fetching (ADR 0003). An identity provider on a private address now needs `ARGUS_EGRESS_ALLOW_NETWORKS`.

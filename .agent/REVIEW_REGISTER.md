@@ -5,7 +5,8 @@ Central register of review findings. Details live in the linked reports. A findi
 | Finding | Severity | Category | Title | Status | Task | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | REV-DATABASE-001 | HIGH | DATABASE | Runtime role cannot access migrated objects | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
-| REV-ARCHITECTURE-001 | HIGH | ARCHITECTURE | Core data model undefined | REVIEW_REQUIRED (implemented; ADR 0004 proposed) | ARGUS-020 | agent-02-initial-review |
+| REV-ARCHITECTURE-001 | HIGH | ARCHITECTURE | Core data model undefined | Agent 01 reviewed and amended ADR 0004. Maintainer acceptance pending | ARGUS-020 | agent-02-initial-review |
+| REV-DATABASE-004 | HIGH | DATABASE | Delayed evidence could reverse a newer finding decision | RESOLVED locally with PostgreSQL regression coverage | ARGUS-020 | agent-01-review-response |
 | REV-SECURITY-010 | HIGH | SECURITY | No outbound connection policy | RESOLVED (verified locally, hosted CI pending) | ARGUS-019 | agent-02-initial-review |
 | REV-SECURITY-001 | MEDIUM | SECURITY | Readiness amplification | RESOLVED (verified locally, hosted CI pending) | ARGUS-016 | agent-02-initial-review |
 | REV-SECURITY-002 | MEDIUM | SECURITY | Gateway headers and rate limits | RESOLVED (verified locally, hosted CI pending) | ARGUS-017 | agent-02-initial-review |
@@ -15,7 +16,7 @@ Central register of review findings. Details live in the linked reports. A findi
 | REV-ARCHITECTURE-002 | MEDIUM | ARCHITECTURE | Job semantics undefined | OPEN | ARGUS-025 | agent-02-initial-review |
 | REV-DATABASE-002 | MEDIUM | DATABASE | No migration tests on PostgreSQL | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
 | REV-INFRASTRUCTURE-001 | MEDIUM | INFRASTRUCTURE | Single-stage backend image ships uv | RESOLVED (verified locally, hosted CI pending) | ARGUS-021 | agent-02-initial-review |
-| REV-INFRASTRUCTURE-003 | MEDIUM | INFRASTRUCTURE | Base image vulnerabilities | PARTIAL (PostgreSQL, backend, gateway, frontend fixed by Agent 01, verified on Agent 01 evidence; RabbitMQ, Redis, Prometheus open) | ARGUS-014 | agent-02-initial-review |
+| REV-INFRASTRUCTURE-003 | MEDIUM | INFRASTRUCTURE | Base image vulnerabilities | PARTIAL. Prometheus and hosted CI remain open | ARGUS-014 | agent-02-initial-review |
 | REV-TESTING-001 | MEDIUM | TESTING | Dependency and DB behaviour untested | RESOLVED (verified locally, hosted CI pending) | ARGUS-015 | agent-02-initial-review |
 | REV-DEVSECOPS-001 | MEDIUM | DEVSECOPS | CI never run; work unpublished | OPEN | ARGUS-022 | agent-02-initial-review |
 | REV-LICENSING-001 | MEDIUM | LICENSING | Dual-licence contribution terms | OPEN | ARGUS-029 | agent-02-initial-review |
@@ -41,8 +42,8 @@ Central register of review findings. Details live in the linked reports. A findi
 | REV-FRONTEND-001 | INFO | FRONTEND | No UI authentication | OPEN | — | agent-02-initial-review |
 | REV-FUNCTIONALITY-001 | INFO | FUNCTIONALITY | Placeholder integrations route | OPEN | — | agent-02-initial-review |
 | REV-SUPPLY-001 | CRITICAL (scanner) | INFRASTRUCTURE | Go TLS advisory in gosu (Agent 01 ID; same issue as REV-INFRASTRUCTURE-003) | RESOLVED locally by Agent 01; Agent 02 review: see agent-02 report 2026-12-07 integration | ARGUS-014 | agent-01-review-response |
-| REV-SUPPLY-002 | HIGH | INFRASTRUCTURE | Fixable image dependency findings (Agent 01 ID) | ACCEPTED, partial: RabbitMQ, Redis, Prometheus open | ARGUS-014 | agent-01-review-response |
-| REV-INFRASTRUCTURE-005 | LOW | INFRASTRUCTURE | Exact distribution package pins will break image builds once superseded | OPEN | ARGUS-014 | agent-02-review-agent-01-image-security |
-| REV-INFRASTRUCTURE-006 | LOW | INFRASTRUCTURE | gosu source from GitHub generated archive | OPEN | ARGUS-014 | agent-02-review-agent-01-image-security |
-| REV-INFRASTRUCTURE-007 | INFO | INFRASTRUCTURE | Gateway built from frontend Dockerfile | OPEN | — | agent-02-review-agent-01-image-security |
+| REV-SUPPLY-002 | HIGH | INFRASTRUCTURE | Fixable image dependency findings (Agent 01 ID) | ACCEPTED, partial. Prometheus remains open | ARGUS-014 | agent-01-review-response |
+| REV-INFRASTRUCTURE-005 | LOW | INFRASTRUCTURE | Exact distribution package pins will break image builds once superseded | RESOLVED locally with targeted signed-repository upgrades and fresh CI builds | ARGUS-014 | agent-02-review-agent-01-image-security |
+| REV-INFRASTRUCTURE-006 | LOW | INFRASTRUCTURE | gosu source from GitHub generated archive | RESOLVED locally with a full upstream Git commit and module checksums | ARGUS-014 | agent-02-review-agent-01-image-security |
+| REV-INFRASTRUCTURE-007 | INFO | INFRASTRUCTURE | Gateway built from frontend Dockerfile | DEFERRED. The shared stage keeps one Alpine patch list and introduces no dependency on the frontend build | — | agent-02-review-agent-01-image-security |
 | REV-DOCUMENTATION-001 | LOW | DOCUMENTATION | ADR number collision (two ADR 0002); Agent 02's renumbered to ADR 0004 | RESOLVED | — | agent-02-review-agent-01-image-security |

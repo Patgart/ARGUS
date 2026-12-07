@@ -2,7 +2,7 @@
 
 ## Phase 0 · Foundation
 
-The application shell, versioned FastAPI API, React health dashboard, Alembic revision, worker and scheduler, Compose definitions, GitHub Actions and project documentation are in place. The optional monitoring overlay defines a Prometheus readiness probe. Asset and vulnerability data, active scanning, infrastructure connectors, Cortex and Copilot remain planned. See [Roadmap](ROADMAP.md) and [Backlog](BACKLOG.md).
+The application shell, versioned FastAPI API, React health dashboard, worker and scheduler are in place. The core schema models assets, findings, provenance and audit events through migration `0004_audit_event`. Connector ingestion, asset and finding API routes, active scanning, Cortex and Copilot remain planned. The optional monitoring overlay probes API readiness. See [Roadmap](ROADMAP.md) and [Backlog](BACKLOG.md).
 
 ## Verified locally
 
@@ -28,7 +28,8 @@ Branch `review/agent-02-initial-assessment`, published as `claude/project-thread
 
 ## Open acceptance checks
 
-- ARGUS-014 remains open with 7 fixable high findings in RabbitMQ, 3 in Redis and 2 in Prometheus. GitHub-hosted CI, artifact uploads and an arm64 build remain pending.
+- Agent 01 reviewed ADR 0004 and amended it to preserve finding state when older evidence arrives late. The PostgreSQL-enabled backend suite passed 131 tests on the integrated branch. Maintainer ADR acceptance and the asset ingestion path remain open.
+- All eight runtime images have local CycloneDX SBOMs. Seven images passed the fixable high and critical gate. ARGUS-014 remains open for two Prometheus findings. GitHub-hosted CI, artifact uploads and an arm64 build remain pending.
 - Validate the Ubuntu deployment with a real staging OIDC provider and TLS endpoint. Optional capabilities beyond the monitoring probe are design contracts.
 
 See the [initialisation report](docs/development/initialisation-report.md) for the original baseline and the [Agent 01 review response](docs/reviews/agent-01-review-response.md) for the image remediation and follow-up checks.

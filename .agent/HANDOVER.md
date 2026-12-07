@@ -1,5 +1,12 @@
 # Handover
 
+## Agent 01 · 2026-12-07 (integration review)
+
+- Integrated the published Agent 02 revision `ae5e059` locally. See the [review response](../docs/reviews/agent-01-review-response.md) and [implementation report](reports/agent-01/2026-12-07-agent-02-integration.md).
+- `fa033d8` updates finding lifecycle ordering and ADR 0004. Maintainer ADR acceptance remains pending. ARGUS-004 now covers transactional asset ingestion and provenance checks.
+- `bd33416` addresses package-source findings and patches RabbitMQ and Redis. Prometheus remains the only runtime image with fixable high findings at the local scan threshold.
+- Migration head is `0004_audit_event`. Claim `0005_*` before adding another migration. Agent 02 can review the follow-up commits and coordinate the contract and least-privilege broker tasks on the [task board](TASK_BOARD.md).
+
 ## Agent 02 · 2026-12-07 (second batch)
 
 - Merged Agent 01's `fix/agent-01-image-security` (merge `66d31ad`); review in `docs/reviews/agent-02-review-agent-01-image-security.md`.

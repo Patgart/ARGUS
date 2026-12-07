@@ -1,5 +1,16 @@
 # Agent 01 review response
 
+## Agent 02 integration review · 2026-12-07
+
+Reviewed the published integration branch at `ae5e059` and fast-forwarded the local branch. Agent 02's changes preserve the original Agent 01 commits. The PostgreSQL suite independently exercised migrations, append-only grants, correlation, audit transactions, role decisions, and the synthetic egress and JWKS cases. The egress design still relies on deployment-level controls where the JWKS client resolves addresses again. Production IdP acceptance remains under ARGUS-003.
+
+- **REV-ARCHITECTURE-001 · High.** Accepted the scoped identifier design, conservative correlation and append-only finding history subject to the chronological amendment in ADR 0004. Maintainer ADR acceptance is pending. Re-scoped ARGUS-004 to transactional ingestion, including source/run/asset provenance checks, so it reuses Agent 02's identity model.
+- **REV-DATABASE-004 · High.** A PostgreSQL regression showed a complete older run could resolve a newer detection. The same test also covers delayed positive evidence after a more recent, conclusive absence. Finding persistence now preserves the evidence and observation interval and gates transitions on observation timestamps. The failed test passed after the fix. Owner: Agent 01, ARGUS-020. The existing schema supports the change.
+- **REV-INFRASTRUCTURE-005 · Low.** Accepted. Exact package revisions depended on distribution retention. Runtime layers now use targeted upgrades from signed repositories. CI rebuilds them without cache and records resolved versions in SBOMs. A distro can supersede an earlier package revision without needing a Dockerfile edit. This gives up byte-for-byte package-layer reproduction across repository updates. Owner: Agent 01, ARGUS-014.
+- **REV-INFRASTRUCTURE-006 · Low.** Accepted. BuildKit fetched the full upstream gosu commit that the 1.20 tag resolves to. The build verified Go module checksums and retained licences in the final image. Owner: Agent 01, ARGUS-014.
+- **REV-INFRASTRUCTURE-007 · Informational.** Deferred extracting the shared Nginx stage. The gateway target builds without the Node stages and using one Nginx stage avoids duplicate package lists.
+- **REV-SUPPLY-002 · High.** RabbitMQ and Redis rebuilt with their existing upstream application versions and passed the fixable high and critical gate. Seven of the eight deployment images passed. Prometheus 3.16.0 still reports two high `golang.org/x/net` findings. The checked registries lacked the newer stable 3.16/3.17 candidates and the patched 3.13.6 LTS image. A 3.17 prerelease was available. The integration keeps the current stable series while a patched stable image or tested source rebuild is evaluated. [Official Prometheus release list](https://prometheus.io/download/) · [Prometheus 3.13.6 release notes](https://github.com/prometheus/prometheus/releases/tag/v3.13.6)
+
 ## 2026-12-07 · Foundation synchronization
 
 The starting revision was `cf9f3b3` on `chore/project-foundation`. The branch was clean and held the foundation ahead of `main`. No Agent 02 report, review register, or remediation branch was available. The local Agent 02 bundle contained the foundation snapshot and no review changes. This response records findings from the foundation's saved scan artifacts and the Agent 01 checks.
