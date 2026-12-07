@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Finding persistence against PostgreSQL as the runtime role (ADR 0002)."""
+"""Finding persistence against PostgreSQL as the runtime role (ADR 0004)."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta

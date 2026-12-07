@@ -5,9 +5,10 @@ nav:
   - Platform architecture: architecture/platform.md
   - Extension SDKs: architecture/sdk-contracts.md
   - Architecture decisions:
-      - ADR 0001 foundation: architecture/adr/0001-foundation.md
-      - ADR 0002 core data model: architecture/adr/0002-core-data-model.md
+      - ADR 0001 platform foundation: architecture/adr/0001-foundation.md
+      - ADR 0002 PostgreSQL runtime image: architecture/adr/0002-postgres-runtime-image.md
       - ADR 0003 outbound connection policy: architecture/adr/0003-outbound-connection-policy.md
+      - ADR 0004 core data model: architecture/adr/0004-core-data-model.md
   - Windows and WSL2: development/windows-wsl2.md
   - Testing: development/testing.md
   - Ubuntu deployment: installation/ubuntu.md
@@ -17,3 +18,5 @@ nav:
   - Reviews:
       - Agent 02 initial review: reviews/agent-02-initial-review.md
       - Agent 02 remediation plan: reviews/agent-02-remediation-plan.md
+      - Agent 01 review response: reviews/agent-01-review-response.md
+      - Agent 02 review of Agent 01 image fixes: reviews/agent-02-review-agent-01-image-security.md

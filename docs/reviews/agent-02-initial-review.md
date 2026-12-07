@@ -88,7 +88,7 @@ Deviation: to build the backend image I used an **uncommitted local override** t
 
 **Execution plane.** Celery with RabbitMQ, Redis and a Beat process adds four runtime containers to deliver a heartbeat. The choice is defensible for later distributed workloads, but job semantics (idempotency, time limits, late acknowledgement, retries, durable results) are undefined (REV-ARCHITECTURE-002). PostgreSQL-backed queues would remove two services; I do not recommend switching now, because the current stack works and the cost of switching later stays low as long as tasks are written against an internal job contract rather than Celery primitives.
 
-**Data architecture.** Absent beyond the baseline revision. The design docs say the right things (provenance, idempotent upserts, cursors advanced after durable ingestion), but do not define asset identity, collection completeness or finding lifecycle. These decide whether ARGUS produces trustworthy results (REV-ARCHITECTURE-001). I propose ADR 0002.
+**Data architecture.** Absent beyond the baseline revision. The design docs say the right things (provenance, idempotent upserts, cursors advanced after durable ingestion), but do not define asset identity, collection completeness or finding lifecycle. These decide whether ARGUS produces trustworthy results (REV-ARCHITECTURE-001). I propose ADR 0004.
 
 **Boundaries.** The `edge`/`data` split is sound. Weaknesses: the API sits on the non-internal `edge` network and therefore has unrestricted egress (REV-SECURITY-010), and the Docker health check for the API uses the dependency readiness probe (REV-ARCHITECTURE-003).
 
@@ -170,8 +170,8 @@ Not production-ready, and the documentation says so. Missing: backup and restore
 **Evidence:** Absence in code and docs. Connector, scanner and intelligence contracts all reference "asset IDs" and "normalised records" without defining them.
 **Impact:** Without explicit rules, the typical failure modes of exposure platforms appear: IP-based asset merging across NAT/DHCP/VRFs, duplicate findings per source, findings closed by failed or partial scans, and history that cannot be re-interpreted after definitions change. These are data-integrity defects that are very expensive to fix after ingestion begins.
 **Root cause:** Phase 0 deliberately deferred domain modelling.
-**Recommendation:** Write ADR 0002 before any connector work, and implement the minimal schema plus a deterministic lifecycle engine with tests.
-**Implementation approach:** ADR 0002; migration with `collection_run`, `asset`, `asset_identifier` (typed and namespaced, e.g. `ip` scoped by routing domain), `observation`, `vulnerability`, `finding` (unique on asset + component + vulnerability), `finding_evidence` (append-only) and `finding_event`; a pure-Python lifecycle module that only allows absence-based resolution from complete, successful, in-scope collection runs.
+**Recommendation:** Write ADR 0004 before any connector work, and implement the minimal schema plus a deterministic lifecycle engine with tests.
+**Implementation approach:** ADR 0004; migration with `collection_run`, `asset`, `asset_identifier` (typed and namespaced, e.g. `ip` scoped by routing domain), `observation`, `vulnerability`, `finding` (unique on asset + component + vulnerability), `finding_evidence` (append-only) and `finding_event`; a pure-Python lifecycle module that only allows absence-based resolution from complete, successful, in-scope collection runs.
 **Acceptance criteria:** ADR accepted; schema migrates on PostgreSQL; tests prove that a failed, partial or out-of-scope run cannot resolve a finding, that two sources reporting one vulnerability yield one finding with two evidence records, and that an IP address alone never merges two assets.
 **Dependencies:** REV-DATABASE-001. **Complexity:** HIGH · **Confidence:** CONFIRMED
 
@@ -452,7 +452,7 @@ Not production-ready, and the documentation says so. Missing: backup and restore
 **Severity:** MEDIUM · **Category:** INTEGRATION · **Status:** OPEN
 **Affected files:** `docs/architecture/sdk-contracts.md`
 **Description:** The contract is directionally right but does not require a collection run to report its scope and completeness (complete, partial, failed), which the core needs to avoid false resolution and false "not present" conclusions. Secret references are named but their resolution boundary is not; outbound policy is not referenced.
-**Recommendation:** Extend the contract with the collection-run model from ADR 0002 and the egress policy from REV-SECURITY-010.
+**Recommendation:** Extend the contract with the collection-run model from ADR 0004 and the egress policy from REV-SECURITY-010.
 **Dependencies:** REV-ARCHITECTURE-001, REV-SECURITY-010. **Complexity:** LOW · **Confidence:** CONFIRMED
 
 ### REV-SCANNING-001
@@ -509,7 +509,7 @@ Not production-ready, and the documentation says so. Missing: backup and restore
 1. REV-DATABASE-001, REV-DATABASE-002, REV-TESTING-001 (data integrity foundation)
 2. REV-SECURITY-001, REV-SECURITY-002, REV-SECURITY-003, REV-TESTING-002 (public-surface hardening)
 3. REV-SECURITY-010 (egress guard before any connector)
-4. REV-ARCHITECTURE-001 (ADR 0002 and minimal schema with lifecycle engine)
+4. REV-ARCHITECTURE-001 (ADR 0004 and minimal schema with lifecycle engine)
 5. REV-INFRASTRUCTURE-001, REV-SECURITY-006, REV-ARCHITECTURE-003, REV-INFRASTRUCTURE-004 (container hygiene)
 6. REV-DEVSECOPS-001 (publish, run CI, protect `main`)
 7. REV-SECURITY-005, REV-SECURITY-009, REV-OPERATIONS-002 (least privilege broker, audit and logging)
@@ -520,7 +520,7 @@ See `docs/reviews/agent-02-remediation-plan.md`.
 
 ## 17. Proposed architectural improvements
 
-- ADR 0002: core data model, provenance and finding lifecycle (asset identifiers scoped by namespace, collection runs with completeness, append-only evidence, deterministic lifecycle).
+- ADR 0004: core data model, provenance and finding lifecycle (asset identifiers scoped by namespace, collection runs with completeness, append-only evidence, deterministic lifecycle).
 - ADR 0003: outbound connection policy (single egress module, network-level egress restrictions, provider locality).
 - Internal job contract independent of Celery (idempotency in PostgreSQL).
 - Separate `knowledge` schema for vector data, created only when Copilot is enabled.

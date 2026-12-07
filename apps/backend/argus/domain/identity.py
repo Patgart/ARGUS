@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Asset identifier normalisation and conservative correlation (ADR 0002).
+"""Asset identifier normalisation and conservative correlation (ADR 0004).
 
 Only *strong* identifiers (source record IDs, serial numbers, hardware or cloud instance IDs)
 can link an observation to an existing asset. Weak identifiers (IP addresses, MAC addresses,

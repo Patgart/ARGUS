@@ -13,7 +13,7 @@ Priorities follow the review brief: critical security, data integrity, fundament
 | 3 | ARGUS-017 Gateway CSP, Permissions-Policy, rate limits, timeouts | REV-SECURITY-002 | P0 | Agent 02 | — |
 | 4 | ARGUS-018 Shared JWKS verifier, 503 on IdP outage, negative auth tests | REV-SECURITY-003, REV-TESTING-002 | P0 | Agent 02 | — |
 | 5 | ARGUS-019 Outbound connection (egress) policy module and ADR 0003 | REV-SECURITY-010 | P0 | Agent 02 | — |
-| 6 | ARGUS-020 ADR 0002 core data model, schema and deterministic finding lifecycle | REV-ARCHITECTURE-001 | P0 | Agent 02 | ARGUS-015 |
+| 6 | ARGUS-020 ADR 0004 core data model, schema and deterministic finding lifecycle | REV-ARCHITECTURE-001 | P0 | Agent 02 | ARGUS-015 |
 | 7 | ARGUS-021 Container hygiene: multi-stage backend, Redis `noeviction`, `/health` container probe, `pids_limit` | REV-INFRASTRUCTURE-001, REV-SECURITY-006, REV-ARCHITECTURE-003, REV-INFRASTRUCTURE-004 | P1 | Agent 02 | — |
 | 8 | ARGUS-022 Publish, run hosted CI, protect `main` | REV-DEVSECOPS-001 | P1 | Maintainer | — |
 | 9 | ARGUS-023 Least-privilege RabbitMQ users | REV-SECURITY-005 | P1 | Unassigned | ARGUS-021 |
@@ -39,7 +39,7 @@ Priorities follow the review brief: critical security, data integrity, fundament
 
 **ARGUS-019.** `argus.egress` validates outbound URLs: HTTPS by default, no userinfo, allowed ports, every DNS-resolved address checked, private, loopback, link-local and unique-local ranges denied unless explicitly allowed by CIDR, metadata addresses always denied. Unit tests with a synthetic resolver. ADR 0003 records the policy, including network-level egress recommendations. JWKS fetching is validated through the policy at startup.
 
-**ARGUS-020.** ADR 0002 accepted. A migration creates collection runs, assets, scoped identifiers, observations, vulnerabilities, findings, append-only evidence and finding events with foreign keys, unique constraints and indexes, and grants the runtime role only what the API needs. A deterministic lifecycle module is covered by tests proving: failed, partial or out-of-scope runs never resolve findings; duplicate reports from two sources yield one finding with two evidence records; an IP identifier never merges assets on its own; manual states (risk accepted, false positive, mitigated) are not overwritten by absence; reappearance reopens resolved findings.
+**ARGUS-020.** ADR 0004 accepted. A migration creates collection runs, assets, scoped identifiers, observations, vulnerabilities, findings, append-only evidence and finding events with foreign keys, unique constraints and indexes, and grants the runtime role only what the API needs. A deterministic lifecycle module is covered by tests proving: failed, partial or out-of-scope runs never resolve findings; duplicate reports from two sources yield one finding with two evidence records; an IP identifier never merges assets on its own; manual states (risk accepted, false positive, mitigated) are not overwritten by absence; reappearance reopens resolved findings.
 
 **ARGUS-021.** Runtime backend image contains no `uv` binary; Redis uses `noeviction`; the API container health check uses `/health`; `pids_limit` set on all services; Compose stack healthy and smoke test passes.
 

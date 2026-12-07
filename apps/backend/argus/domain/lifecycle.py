@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Finding lifecycle rules (ADR 0002).
+"""Finding lifecycle rules (ADR 0004).
 
 Pure functions: given the current finding state and a new fact, return the next state and the
 reason. They never touch the database, so every rule is unit-testable and auditable.

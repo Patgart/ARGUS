@@ -20,7 +20,7 @@ Resolved and verified locally: REV-DATABASE-001, REV-DATABASE-002, REV-TESTING-0
 
 ## Modified components
 
-`apps/backend/argus/{api,auth,config,service,schema,egress,probe}.py`, `apps/backend/argus/domain/`, `apps/backend/migrations/versions/0002_*`, `0003_*`, `apps/backend/tests/`, `apps/backend/Dockerfile`, `apps/frontend/src/{api,Overview,locale}.ts(x)`, `apps/frontend/e2e/platform.spec.ts`, `deployment/nginx/`, `compose.yml`, `compose.dev.yml`, `.env.example`, `.github/workflows/ci.yml`, ADR 0002 and 0003, operator and API docs.
+`apps/backend/argus/{api,auth,config,service,schema,egress,probe}.py`, `apps/backend/argus/domain/`, `apps/backend/migrations/versions/0002_*`, `0003_*`, `apps/backend/tests/`, `apps/backend/Dockerfile`, `apps/frontend/src/{api,Overview,locale}.ts(x)`, `apps/frontend/e2e/platform.spec.ts`, `deployment/nginx/`, `compose.yml`, `compose.dev.yml`, `.env.example`, `.github/workflows/ci.yml`, ADR 0004 and 0003, operator and API docs.
 
 ## Architectural decisions
 
@@ -28,7 +28,7 @@ Resolved and verified locally: REV-DATABASE-001, REV-DATABASE-002, REV-TESTING-0
 - Readiness single-flight cache in the API layer, TTL configurable.
 - CSP split: strict production policy, Swagger-only relaxation, development policy through the dev overlay.
 - Egress policy as an application module plus recommended network-level controls; a mandatory egress proxy was considered and left optional (ADR 0003).
-- Workflow status separated from detection confidence; strong vs weak identifiers; absence only resolves from conclusive runs (ADR 0002, proposed).
+- Workflow status separated from detection confidence; strong vs weak identifiers; absence only resolves from conclusive runs (ADR 0004, proposed).
 
 ## Security improvements
 
@@ -56,12 +56,12 @@ See above. Remaining risks: RabbitMQ administrator credential shared by apps (RE
 ## Outstanding issues
 
 - Hosted CI has not run; the CI workflow now needs a PostgreSQL service container (added) and should be watched on first run.
-- ADR 0002 needs review by Agent 01 and the maintainer. ARGUS-004 (asset identity) overlaps ARGUS-020 and should be closed or re-scoped after that review.
+- ADR 0004 needs review by Agent 01 and the maintainer. ARGUS-004 (asset identity) overlaps ARGUS-020 and should be closed or re-scoped after that review.
 - ARGUS-023 to ARGUS-030 remain open.
 
 ## Next steps
 
-1. Agent 01 / maintainer review of ADR 0002; adjust before any connector writes data.
+1. Agent 01 / maintainer review of ADR 0004; adjust before any connector writes data.
 2. ARGUS-024 audit events and structured logs (prerequisite for the first write API).
 3. ARGUS-026 SDK contract updates (completeness, scope, locality), then a synthetic fixture importer exercising `argus.domain` end to end.
 4. ARGUS-023 least-privilege broker users.

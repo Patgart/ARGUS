@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Persist findings, evidence and lifecycle events (ADR 0002).
+"""Persist findings, evidence and lifecycle events (ADR 0004).
 
 Every call runs inside the caller's transaction and locks the finding row, so concurrent
 collections of the same finding serialise. Run status and completeness are read from the

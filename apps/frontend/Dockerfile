@@ -13,7 +13,18 @@ CMD ["node", "node_modules/vite/bin/vite.js", "--host", "0.0.0.0", "--port", "51
 FROM dependencies AS build
 RUN npm run build
 
-FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 AS production
+FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 AS nginx-runtime
+RUN apk add --no-cache --upgrade \
+    busybox=1.37.0-r32 \
+    busybox-binsh=1.37.0-r32 \
+    libcrypto3=3.5.10-r0 \
+    libssl3=3.5.10-r0 \
+    libxml2=2.13.9-r5 \
+    ssl_client=1.37.0-r32 \
+    xz-libs=5.8.5-r0 \
+    zlib=1.4-r0
+
+FROM nginx-runtime AS production
 COPY deployment/nginx/frontend.conf /etc/nginx/argus.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY LICENSE /usr/share/nginx/html/LICENSE

@@ -14,19 +14,20 @@ The application shell, versioned FastAPI API, React health dashboard, Alembic re
 - Development, production and monitoring Compose configurations passed validation. A temporary Nginx container served the built production frontend, Swagger bundle and licence notices.
 - Both optional monitoring containers passed their health checks. Prometheus recorded `probe_success=1` for the gateway readiness route.
 - npm and installed Python package audits found zero known vulnerabilities. The npm licence check found no high or critical policy findings and a secret scan of the staged foundation found no secrets.
+- Under ARGUS-014, the rebuilt PostgreSQL, backend, gateway and production frontend passed the fixable high and critical Trivy gate and produced local CycloneDX SBOMs. An isolated production-configuration rehearsal with synthetic credentials passed volume reuse, migration, worker and scheduler checks, and all three Playwright tests.
 
 ## Agent 02 hardening batch (2026-12-07, verified locally)
 
 Branch `review/agent-02-initial-assessment`, published as `claude/project-thread-1viaw2`. See the [review](docs/reviews/agent-02-initial-review.md) and [implementation report](.agent/reports/agent-02/2026-12-07-initial-hardening.md).
 
 - Implemented and verified: runtime database grants and schema-head readiness (`0002_runtime_grants`), coalesced readiness probes, gateway CSP, Permissions-Policy and rate limits, shared JWKS client with 503 on IdP outage, outbound connection policy (ADR 0003), multi-stage backend image, liveness container probe, Redis `noeviction`, process limits.
-- Implemented, design review required: core data model and finding lifecycle (ADR 0002 proposed, migration `0003_core_model`, `argus.domain`). No API endpoints or UI use it yet.
+- Implemented, design review required: core data model and finding lifecycle (ADR 0004 proposed, migration `0003_core_model`, `argus.domain`). No API endpoints or UI use it yet.
 - Backend: 123 tests passed with PostgreSQL integration tests enabled (Ruff and mypy clean). Frontend: lint, 4 Vitest tests and build passed. Compose development stack healthy at `0003_core_model`, Celery smoke passed, three Playwright tests passed against the development stack and against the production frontend image with the strict CSP.
 - Not verified by Agent 02: hosted GitHub workflows, Trivy image scans.
 
 ## Open acceptance checks
 
-- Resolve fixable vulnerabilities reproduced by local image scans, including the critical finding in pgvector. CycloneDX SBOMs were generated locally. GitHub-hosted CI and artifact uploads remain pending.
+- ARGUS-014 remains open with 7 fixable high findings in RabbitMQ, 3 in Redis and 2 in Prometheus. GitHub-hosted CI, artifact uploads and an arm64 build remain pending.
 - Validate the Ubuntu deployment with a real staging OIDC provider and TLS endpoint. Optional capabilities beyond the monitoring probe are design contracts.
 
-See the [initialisation report](docs/development/initialisation-report.md) for the local environment, verification detail and blockers.
+See the [initialisation report](docs/development/initialisation-report.md) for the original baseline and the [Agent 01 review response](docs/reviews/agent-01-review-response.md) for the image remediation and follow-up checks.

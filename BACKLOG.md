@@ -5,7 +5,7 @@
 | ARGUS-001 | P0 | Implemented | — | Traceable Phase 0 application, versioned API, pinned builds, workflows and operator docs exist |
 | ARGUS-002 | P0 | Verified locally | ARGUS-001 | All long-lived services healthy, migrations exit successfully, Playwright and worker/Beat probes pass through Compose |
 | ARGUS-003 | P0 | Planned | ARGUS-002 | Validate API credentials and roles against staging OIDC, TLS termination and rehearsed recovery |
-| ARGUS-014 | P0 | SBOMs generated, image fixes pending | ARGUS-001 | Resolve the reported fixable image vulnerabilities and produce SBOMs for built deployment images |
+| ARGUS-014 | P0 | Partial. PostgreSQL, backend, gateway and production frontend patched. RabbitMQ, Redis and Prometheus open. Owner Agent 01 | ARGUS-001 | All deployment images pass the fixable high and critical gate, with CycloneDX SBOMs produced by hosted CI. See [review response](docs/reviews/agent-01-review-response.md) |
 | ARGUS-004 | P1 | Planned | ARGUS-002 | Define versioned asset identity, provenance and merge rules using synthetic fixtures |
 | ARGUS-005 | P1 | Planned | ARGUS-004 | Read-only NetBox and CrowdStrike fixture ingestion is repeatable and idempotent |
 | ARGUS-006 | P1 | Planned | ARGUS-004 | CVE, NVD, KEV, EPSS and advisory records normalise with provenance and version matching |
@@ -21,7 +21,7 @@
 | ARGUS-017 | P0 | Verified locally (Agent 02) | — | Gateway sends CSP, Permissions-Policy and COOP, rate-limits `/api/` with 429, sets proxy timeouts; dashboard and Swagger still render |
 | ARGUS-018 | P0 | Verified locally (Agent 02) | — | Single JWKS client; IdP outage returns 503; tests for expired, wrong issuer, `alg=none`, HS256 confusion, unknown `kid` return 401 |
 | ARGUS-019 | P0 | Verified locally (Agent 02) | — | `argus.egress` rejects private, loopback, link-local, metadata and userinfo destinations by default with tested CIDR allow overrides; ADR 0003 |
-| ARGUS-020 | P0 | Implemented, ADR review required | ARGUS-015 | ADR 0002; migration for runs, assets, scoped identifiers, observations, vulnerabilities, findings, evidence and events; lifecycle tests prove incomplete runs never resolve findings and multi-source reports deduplicate |
+| ARGUS-020 | P0 | Implemented, ADR review required | ARGUS-015 | ADR 0004; migration for runs, assets, scoped identifiers, observations, vulnerabilities, findings, evidence and events; lifecycle tests prove incomplete runs never resolve findings and multi-source reports deduplicate |
 | ARGUS-021 | P1 | Verified locally (Agent 02) | — | Backend runtime image without uv; Redis `noeviction`; API container probe uses `/health`; `pids_limit` everywhere; stack healthy |
 | ARGUS-022 | P1 | Planned (maintainer) | — | Workflows pass on GitHub; `main` protected with required checks; private vulnerability reporting enabled |
 | ARGUS-023 | P1 | Planned | ARGUS-021 | Application broker users have no tags and vhost-scoped permissions only |

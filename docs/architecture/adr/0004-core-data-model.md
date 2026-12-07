@@ -1,4 +1,4 @@
-# ADR 0002 · Core data model, provenance and finding lifecycle
+# ADR 0004 · Core data model, provenance and finding lifecycle
 
 Status: proposed (Agent 02, 2026-12-07). Implemented as migration `0003_core_model` and `argus.domain`. Requires review by Agent 01 and the maintainer before Phase 1 connectors build on it. Addresses REV-ARCHITECTURE-001.
 

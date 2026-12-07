@@ -20,7 +20,8 @@ The API owns domain decisions and exposes versioned contracts. Dedicated worker 
 Connectors, scanner nodes, intelligence collectors and Cortex are independent future deployment units. The core will retain provenance and make deterministic risk decisions. Cortex may provide attributed suggestions and Copilot may retrieve permission-filtered context. Neither can overwrite authoritative records.
 
 - [ADR 0001](docs/architecture/adr/0001-foundation.md)
-- [ADR 0002 · Core data model, provenance and finding lifecycle](docs/architecture/adr/0002-core-data-model.md) (proposed)
+- [ADR 0002 · PostgreSQL runtime image](docs/architecture/adr/0002-postgres-runtime-image.md)
 - [ADR 0003 · Outbound connection policy](docs/architecture/adr/0003-outbound-connection-policy.md)
+- [ADR 0004 · Core data model, provenance and finding lifecycle](docs/architecture/adr/0004-core-data-model.md) (proposed)
 - [Data and deployment](docs/architecture/platform.md)
 - [Extension contracts](docs/architecture/sdk-contracts.md)

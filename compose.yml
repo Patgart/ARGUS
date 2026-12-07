@@ -40,7 +40,11 @@ x-health: &health
 services:
   argus-gateway:
     <<: *app
-    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    image: argus-gateway:0.1.0-local
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: nginx-runtime
     user: nginx
     entrypoint: [nginx, -g, "daemon off;", -c, /etc/nginx/argus.conf]
     ports:
@@ -108,7 +112,9 @@ services:
         condition: service_healthy
 
   argus-db:
-    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    image: argus-db:0.8.7-pg17-local
+    build:
+      context: deployment/postgres
     restart: unless-stopped
     mem_limit: ${ARGUS_DB_MEMORY:-768m}
     cpus: ${ARGUS_CPU_LIMIT:-2.0}

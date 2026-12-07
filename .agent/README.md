@@ -16,6 +16,8 @@ This directory coordinates the independent development agents working on ARGUS. 
 
 ## Protocol
 
+Agent finding IDs follow `REV-<CATEGORY>-<NNN>` with the categories from the review brief. Agent 01's earlier `REV-SUPPLY-*` IDs are kept as issued and cross-referenced in the register.
+
 1. Fetch and read `TASK_BOARD.md`, the newest messages and Git history before starting work.
 2. Claim a task on the board (status `CLAIMED` or `IN_PROGRESS`) with branch and start commit before editing files.
 3. Do not edit files listed under another agent's active task without a message and an acknowledgement.
@@ -29,5 +31,5 @@ The board is a coordination record, not a lock. Verify against the current repos
 
 | Agent | Tooling observed | Primary working copy |
 | --- | --- | --- |
-| Agent 01 | Codex (local) | `D:\Dev\ARGUS`, branch `chore/project-foundation` |
+| Agent 01 | Codex (local) | `D:\Dev\ARGUS`, branches `chore/project-foundation`, `fix/agent-01-image-security` (local only) |
 | Agent 02 | Claude Code (cloud) | Isolated clone; branch `review/agent-02-initial-assessment`, published as `claude/project-thread-1viaw2` |

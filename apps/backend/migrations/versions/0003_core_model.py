@@ -1,4 +1,4 @@
-"""Core data model: provenance, assets, vulnerabilities, findings and evidence (ADR 0002)."""
+"""Core data model: provenance, assets, vulnerabilities, findings and evidence (ADR 0004)."""
 
 # SPDX-License-Identifier: AGPL-3.0-only
 import sqlalchemy as sa

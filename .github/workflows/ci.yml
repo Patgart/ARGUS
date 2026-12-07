@@ -83,7 +83,12 @@ jobs:
         run: docker compose -f compose.yml -f compose.dev.yml up -d --build --wait --wait-timeout 240
       - name: Verify database migration and run an asynchronous job
         run: |
-          docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps argus-migrate alembic current | grep -E '^[0-9a-z_]+ \(head\)$'
+          docker compose -f compose.yml -f compose.dev.yml exec -T argus-db gosu --version | grep -F '1.20 (go1.26.11 '
+          docker compose -f compose.yml -f compose.dev.yml exec -T argus-db gosu postgres id -un | grep -x postgres
+          current=$(docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps argus-migrate alembic current | tail -n 1)
+          expected=$(docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps argus-migrate alembic heads | tail -n 1)
+          echo "current=$current expected=$expected"
+          test -n "$expected" && test "$current" = "$expected"
           docker compose -f compose.yml -f compose.dev.yml exec -T argus-backend python -m argus.smoke
       - name: Verify live frontend and API
         working-directory: apps/frontend
