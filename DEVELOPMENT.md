@@ -18,6 +18,8 @@ docker compose -f compose.yml -f compose.dev.yml exec -T argus-backend python -m
 
 The Vite and Uvicorn processes watch source code. Rebuild after changing dependencies, Vite configuration or container instructions. After editing migrations, run `docker compose -f compose.yml -f compose.dev.yml run --rm argus-migrate` before using schema-dependent changes. Keep the existing volumes when restarting. The database and broker initialise credentials on first boot. Rotate passwords in the running services before updating their configuration.
 
+The database, backend, gateway and production frontend Dockerfiles pin targeted security upgrades from signed distribution repositories. Refresh the pins after a newer fixed version supersedes them. The gateway and production frontend share the `nginx-runtime` stage. Rebuild and scan both targets when it changes.
+
 ## Native quality checks
 
 Use Python 3.12 with uv 0.13.13 and Node 24 with npm. From `apps/backend` run:
