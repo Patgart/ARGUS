@@ -5,7 +5,9 @@ services:
 
   argus-prometheus:
     profiles: [monitoring]
-    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    image: argus-prometheus:3.13.6-local
+    build:
+      context: deployment/monitoring/prometheus
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

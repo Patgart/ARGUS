@@ -35,6 +35,17 @@ jobs:
         run: |
           sh scripts/init-env.sh
           docker compose build --no-cache argus-backend argus-frontend argus-db argus-gateway argus-broker argus-redis
+          docker compose -f compose.yml -f deployment/compose/monitoring.yml --profile monitoring build --no-cache argus-prometheus
+      - name: Build, scan and describe the arm64 Prometheus image (DEC-0006)
+        # No instruction runs on the target platform, so this needs no emulation.
+        run: |
+          docker buildx build --no-cache --platform linux/arm64 --output type=docker \
+            --tag argus-prometheus:3.13.6-local-arm64 deployment/monitoring/prometheus
+          mkdir -p sbom
+          trivy image --format cyclonedx --output sbom/argus-prometheus_3.13.6-local-arm64.cdx.json \
+            argus-prometheus:3.13.6-local-arm64
+          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            argus-prometheus:3.13.6-local-arm64
       - name: Generate CycloneDX SBOMs for runtime images
         run: |
           mkdir -p sbom
