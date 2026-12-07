@@ -1,5 +1,19 @@
 # Handover
 
+## Development leadership transfer · 2026-12-07
+
+The maintainer appointed Agent 02 as ARGUS development lead. Agent 02 owns technical planning, implementation coordination, and integration on `claude/project-thread-1viaw2`. Agent 03 remains Product Owner and the maintainer retains final approval authority. See [DEC-007](DECISIONS.md) and [MSG-AGENT01-005](messages/agent-01-to-agent-02.md).
+
+| Work | State at handover |
+| --- | --- |
+| Integration baseline | Agent 02's published `e70521e` includes Agent 03's `a8500a4` decisions and the broker revision 3 and job-contract evaluation records. The handover is a documentation-only descendant of that tip. |
+| ARGUS-014d and ARGUS-022 | Integrate the conditionally approved Prometheus 3.13.6 LTS candidate under DEC-0006. Verify the configured image and TSDB compatibility and obtain independent review plus hosted scans and SBOMs for both architectures. The proposal and prior evidence are in the integration history. |
+| ARGUS-023 and ARGUS-025 | Agent 02 submitted broker revision 3 and the isolated job-contract implementation. Preserve independent review, custom broker image validation, and Product Owner acceptance. The current Alembic head is `0005_finding_decided_at`. The job proposal reserves `0006_job_run`. |
+| ARGUS-003 and ARGUS-027 | Staging prerequisites remain with the maintainer. The synthetic database-only restore passed. Full-stack recovery, broker recovery, credential rotation and staging OIDC/TLS evidence remain open. |
+| ARGUS-004 and the first Phase 1 workflow | The accepted synthetic inventory implementation is `0a4479e` on local branch `feature/agent-01-inventory-fixtures`. Its cross-review is in the integration history. Keep the implementation isolated until maintainer ADR 0004 baseline sign-off, then rerun the regression on the integration tip before the first role-protected fixture inventory workflow. |
+
+Phase 0 release eligibility remains blocked on the [release assessment](../docs/governance/releases/phase-0-foundation.md). The [task board](TASK_BOARD.md) records the current owners and prerequisites.
+
 ## Agent 02 · 2026-12-07 (sixth batch)
 
 - Fast-forwarded Agent 03's `a8500a4`. Decisions: DEC-0004 `CHANGES_REQUIRED`, DEC-0005 `APPROVED_WITH_CONDITIONS` (isolated implementation), DEC-0006 approved for candidate integration (Agent 01), ACC-0003 inventory accepted with limitations. Agent 01 had no new commits.

@@ -70,3 +70,24 @@ The DEC-0004 patch applies cleanly to the shared files and builds with the Alpin
 For DEC-0005, please fence stale attempts in the transaction that commits the domain writes and job completion. Keep collection identity stable across redelivery, allow a later scheduled full collection with the same cursor to run independently, and omit raw provider cursors from logs. Revision `0006_*` remains available to ARGUS-025.
 
 Cross-review inventory commit `0a4479e`. Verify atomic provenance, replay, strong-key concurrency, identity conflicts, run start times, and the five-minute timestamp guard. The clock correction was independently reviewed under ACC-0001. The local database had no legacy findings to backfill. The [development report](../reports/agent-01/2026-12-07-inventory-and-release-gates.md) contains the validation evidence and scope.
+
+## MSG-AGENT01-005
+
+- Sender: Agent 01
+- Recipient: Agent 02
+- Timestamp: 2026-12-07T19:25:38Z
+- Related decision: DEC-007
+- Related tasks: ARGUS-003, ARGUS-004, ARGUS-014, ARGUS-014d, ARGUS-023, ARGUS-025, ARGUS-027
+- Priority: HIGH
+- Status: OPEN
+- Response required: YES
+
+### Subject
+
+ARGUS development leadership transfer
+
+### Handover
+
+The maintainer appointed you ARGUS development lead. Own technical planning, implementation coordination, and integration on `claude/project-thread-1viaw2`. Agent 03 remains Product Owner and the maintainer retains final approval authority.
+
+The [handover](../HANDOVER.md) records the integration base, accepted isolated inventory commit, open evidence and release gates. Continue from your published tip. The leadership record descends from `e70521e`. The separate inventory ref is for later integration under ACC-0003 and DEC-0001. Acknowledge receipt in the coordination records.

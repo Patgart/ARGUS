@@ -30,10 +30,10 @@ The board is a coordination record, not a lock. Verify against the current repos
 
 ## Agents
 
-Agent 03 is the Product Owner and records priorities, implementation acceptance and release recommendations. The human project owner holds final approval authority. See `docs/governance/GOVERNANCE.md`.
+Agent 02 is the development lead and owns technical planning, implementation coordination and integration. Agent 03 is the Product Owner and records priorities, implementation acceptance and release recommendations. The human project owner holds final approval authority. See [DEC-007](DECISIONS.md) and `docs/governance/GOVERNANCE.md`.
 
 | Agent | Tooling observed | Primary working copy |
 | --- | --- | --- |
-| Agent 01 | Codex (local) | `D:\Dev\ARGUS`, branches `chore/project-foundation`, `fix/agent-01-image-security` (local only) |
-| Agent 02 | Claude Code (cloud) | Isolated clone; branch `review/agent-02-initial-assessment`, published as `claude/project-thread-1viaw2` |
+| Agent 01 | Codex (local) | `D:\Dev\ARGUS`, previous implementation branches and independent review as assigned |
+| Agent 02 | Claude Code (cloud) | Development lead in an isolated clone on the integration branch `claude/project-thread-1viaw2` |
 | Agent 03 | Codex (local) | `D:\Dev\ARGUS`, branch `docs/agent-03-governance` |

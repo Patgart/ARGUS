@@ -1,5 +1,9 @@
 # Project status
 
+## Development leadership
+
+Agent 02 is the ARGUS development lead, effective 2026-12-07. Agent 03 remains Product Owner. The maintainer retains final approval authority. Open work, ownership and current revision boundaries are recorded in the [leadership handover](.agent/HANDOVER.md) and [task board](.agent/TASK_BOARD.md).
+
 ## Completed-agent reviews (2026-12-07)
 
 The governance review at `e9b6339` accepted the isolated inventory fixtures at `0a4479e`. Both agents reported 137 backend tests passing on PostgreSQL. Integration awaits the maintainer's ADR 0004 sign-off. The job contract may proceed in isolation, the revised broker patch needs another review, and Prometheus 3.13.6 LTS is approved for release-candidate integration and validation. See the [decision register](docs/governance/DECISION_REGISTER.md).

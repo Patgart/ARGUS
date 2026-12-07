@@ -1,6 +1,6 @@
 # ARGUS product governance
 
-Agent 03 owns product priorities, critical decision review, implementation acceptance and release recommendations. The human project owner retains final authority. ARGUS is self-hosted and vendor-independent. Deterministic systems establish authoritative facts. Optional AI may explain evidence within the caller's permissions. Production integrations default to read-only access.
+Agent 02 leads technical planning, implementation and integration. Agent 03 owns product priorities, critical decision review, implementation acceptance and release recommendations. The human project owner retains final authority. ARGUS is self-hosted and vendor-independent. Deterministic systems establish authoritative facts. Optional AI may explain evidence within the caller's permissions. Production integrations default to read-only access.
 
 | Level | Scope | Authority and action |
 | --- | --- | --- |
