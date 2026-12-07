@@ -123,6 +123,52 @@ def test_lifecycle_against_postgres(engine: Engine) -> None:
         assert [tuple(k) for k in kinds] == [("absent", 1), ("inconclusive", 2), ("present", 3)]
 
 
+def test_delayed_evidence_preserves_the_newer_workflow_state(engine: Engine) -> None:
+    with engine.begin() as c:
+        source = insert(c, "INSERT INTO source_instance (kind, name) VALUES ('fixture', 'source')")
+        asset = insert(c, "INSERT INTO asset (display_name) VALUES ('fixture-host')")
+        vulnerability = insert(
+            c, "INSERT INTO vulnerability (scheme, identifier) VALUES ('TEST', 'delayed')"
+        )
+
+        def detect(at: datetime) -> None:
+            record_detection(
+                c,
+                run(c, source, "succeeded", "complete", at),
+                Detection(asset, vulnerability, Confidence.CONFIRMED, at),
+            )
+
+        detect(T0 + timedelta(hours=2))
+        finding = c.execute(text("SELECT id FROM finding")).scalar_one()
+
+        def absent(at: datetime) -> None:
+            record_absence(
+                c,
+                run(c, source, "succeeded", "complete", at),
+                finding,
+                at,
+                covers_asset=True,
+                detects_vulnerability=True,
+            )
+
+        absent(T0 + timedelta(hours=1))
+        absent(T0 + timedelta(hours=2))
+        assert status_of(c, finding) == "open"
+
+        absent(T0 + timedelta(hours=3))
+        absent(T0 + timedelta(hours=5))
+        detect(T0)
+        detect(T0 + timedelta(hours=4))
+        assert status_of(c, finding) == "resolved"
+        timestamps = c.execute(text("SELECT first_seen, last_seen FROM finding")).one()
+        assert tuple(timestamps) == (T0, T0 + timedelta(hours=4))
+        assert c.execute(text("SELECT count(*) FROM finding_evidence")).scalar_one() == 7
+        assert c.execute(text("SELECT count(*) FROM finding_event")).scalar_one() == 2
+
+        detect(T0 + timedelta(hours=6))
+        assert status_of(c, finding) == "open"
+
+
 def test_evidence_is_append_only_for_the_runtime_role(engine: Engine) -> None:
     with engine.connect() as c:
         for statement in (

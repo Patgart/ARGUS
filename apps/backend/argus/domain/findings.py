@@ -69,8 +69,20 @@ def record_detection(connection: Connection, run_id: UUID, detection: Detection)
     if inserted is not None:
         finding_id, transition, previous = inserted, initial, None
     else:
-        finding_id, current = _lock(connection, detection)
+        finding_id, current, changed_at = _lock(connection, detection)
         transition = on_detected(current, detection.confidence)
+        if current.status is Status.PENDING_VERIFICATION and detection.observed_at <= changed_at:
+            transition = Transition(current, False, "detection predates the verification request")
+        elif current.status is Status.RESOLVED:
+            latest_absence = connection.execute(
+                text(
+                    "SELECT max(observed_at) FROM finding_evidence "
+                    "WHERE finding_id = :id AND kind = 'absent'"
+                ),
+                {"id": finding_id},
+            ).scalar_one()
+            if detection.observed_at < max(changed_at, latest_absence or changed_at):
+                transition = Transition(current, False, "detection predates conclusive absence")
         previous = current.status.value
         _update(connection, finding_id, transition, detection.observed_at)
     _evidence(
@@ -104,10 +116,16 @@ def record_absence(
         RunStatus(run.status), Completeness(run.completeness), covers_asset, detects_vulnerability
     )
     row = connection.execute(
-        text("SELECT status, confidence FROM finding WHERE id = :id FOR UPDATE"), {"id": finding_id}
+        text(
+            "SELECT status, confidence, last_seen, status_changed_at FROM finding "
+            "WHERE id = :id FOR UPDATE"
+        ),
+        {"id": finding_id},
     ).one()
     current = FindingState(*_state(row.status, row.confidence))
     transition = on_absent(current, context)
+    if transition.changed and observed_at <= max(row.last_seen, row.status_changed_at):
+        transition = Transition(current, False, "absence is not newer than the finding state")
     kind = "absent" if context.conclusive else "inconclusive"
     _evidence(
         connection, finding_id, run_id, kind, observed_at, None, {"reason": transition.reason}
@@ -155,7 +173,10 @@ def change_status(
         raise
     if transition.changed:
         connection.execute(
-            text("UPDATE finding SET status = :status, status_changed_at = now() WHERE id = :id"),
+            text(
+                "UPDATE finding SET status = :status, "
+                "status_changed_at = GREATEST(status_changed_at, clock_timestamp()) WHERE id = :id"
+            ),
             {"status": transition.state.status.value, "id": finding_id},
         )
         connection.execute(
@@ -183,11 +204,11 @@ def _state(status: str, confidence: str) -> tuple[Status, Confidence]:
     return Status(status), Confidence(confidence)
 
 
-def _lock(connection: Connection, detection: Detection) -> tuple[UUID, FindingState]:
+def _lock(connection: Connection, detection: Detection) -> tuple[UUID, FindingState, datetime]:
     row = connection.execute(
         text(
             """
-            SELECT id, status, confidence FROM finding
+            SELECT id, status, confidence, status_changed_at FROM finding
             WHERE asset_id = :asset AND vulnerability_id = :vulnerability
               AND component_key = :component
             FOR UPDATE
@@ -199,7 +220,7 @@ def _lock(connection: Connection, detection: Detection) -> tuple[UUID, FindingSt
             "component": detection.component_key,
         },
     ).one()
-    return row.id, FindingState(*_state(row.status, row.confidence))
+    return row.id, FindingState(*_state(row.status, row.confidence)), row.status_changed_at
 
 
 def _update(connection: Connection, finding_id: UUID, transition: Transition, at: datetime) -> None:
@@ -208,6 +229,7 @@ def _update(connection: Connection, finding_id: UUID, transition: Transition, at
             """
             UPDATE finding SET
               confidence = :confidence,
+              first_seen = LEAST(first_seen, :at),
               last_seen = GREATEST(last_seen, :at),
               status_changed_at = CASE WHEN status <> :status THEN :at ELSE status_changed_at END,
               status = :status

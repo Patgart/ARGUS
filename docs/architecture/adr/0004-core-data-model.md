@@ -1,6 +1,6 @@
 # ADR 0004 · Core data model, provenance and finding lifecycle
 
-Status: proposed (Agent 02, 2026-12-07). Implemented as migration `0003_core_model` and `argus.domain`. Requires review by Agent 01 and the maintainer before Phase 1 connectors build on it. Addresses REV-ARCHITECTURE-001.
+Status: reviewed by Agent 01 with the amendment below on 2026-12-07. Maintainer acceptance is pending before Phase 1 connectors build on it. Implemented as migration `0003_core_model` and `argus.domain`. Addresses REV-ARCHITECTURE-001.
 
 ## Context
 
@@ -43,10 +43,12 @@ The brief's states mix two dimensions, so the model separates them:
 4. Confidence never decreases because a weaker source reports the same finding.
 5. Only `user` actors change status manually. `ai` and `system` actors cannot. Nobody sets `resolved` manually; a user requests verification and conclusive evidence resolves it. `risk_accepted`, `false_positive` and `not_applicable` require a justification.
 6. Run status and completeness are read from the database during absence processing, not trusted from the caller.
+7. Preserve late observations as evidence. An absence must be strictly newer than the latest detection and workflow change to resolve a finding. Reopening a resolved finding requires a detection at or after the latest conclusive absence and resolution time. At equal evidence timestamps, a detection takes precedence. Verification results must follow a request for verification. The finding's first and last detection timestamps describe the observed data even when it arrived out of order.
 
 ## Consequences
 
 - Connectors must report run completeness and scope honestly; the connector SDK contract will require it (ARGUS-026).
+- ARGUS-020 provides the asset identity rules and tests. ARGUS-004 covers transactional application of those rules during asset and observation ingestion, including source/run/asset provenance validation before a finding can link to an observation.
 - Correlation is conservative: some duplicates will exist until a strong identifier links them. This is preferred over silent wrong merges and will be surfaced as a review queue.
 - Not yet modelled, deliberately deferred: component inventory (software and firmware), risk scores, exposure, expiry of evidence by age, retention policy and identifier history beyond `first_seen`/`last_seen`. These extend the model without changing the rules above.
 - Historical integrity: evidence references runs and observations, and vulnerability definitions are separate rows, so past findings stay interpretable when definitions or assets change. Versioned vulnerability definitions are still to be designed with ARGUS-006.
