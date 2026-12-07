@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from argus.config import APISettings
+from argus.egress import EgressDeniedError, EgressPolicy, resolve_destination
 
 bearer = HTTPBearer(auto_error=False)
 JWKS_RETRY_AFTER_SECONDS = 30
@@ -23,6 +24,25 @@ class Principal:
 Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 
 
+class GuardedJWKClient(jwt.PyJWKClient):
+    """JWKS client that checks the outbound policy before every key fetch.
+
+    PyJWT already refuses redirects. urllib resolves the host again after the check, so a DNS
+    rebinding window remains; network-level egress restrictions close it (ADR 0003).
+    """
+
+    def __init__(self, uri: str, policy: EgressPolicy) -> None:
+        super().__init__(uri, lifespan=300, timeout=3)
+        self.policy = policy
+
+    def fetch_data(self) -> object:
+        try:
+            resolve_destination(self.uri, self.policy)
+        except EgressDeniedError as error:
+            raise jwt.PyJWKClientConnectionError(f"JWKS endpoint refused: {error}") from None
+        return super().fetch_data()
+
+
 class Authenticator:
     """Validates bearer credentials for one application instance.
 
@@ -33,10 +53,11 @@ class Authenticator:
 
     def __init__(self, settings: APISettings) -> None:
         self.settings = settings
+        policy = EgressPolicy.from_strings(
+            settings.egress_allow_networks, settings.egress_deny_networks
+        )
         self.keys = (
-            jwt.PyJWKClient(settings.oidc_jwks_url, lifespan=300, timeout=3)
-            if settings.oidc_jwks_url
-            else None
+            GuardedJWKClient(settings.oidc_jwks_url, policy) if settings.oidc_jwks_url else None
         )
 
     def authenticate(self, token: str) -> Principal:

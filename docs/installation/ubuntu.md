@@ -2,7 +2,7 @@
 
 Use an Ubuntu LTS release supported by Docker Engine. Install Docker Engine and the Compose plugin from Docker's official repository, then set up a dedicated operator account with restricted access to the Docker daemon. Provision host firewall rules, storage, backups and time synchronisation.
 
-Obtain the release source, review the pinned base image digests, and validate both Compose files. Provision four distinct database and broker passwords in a private environment file supplied at deployment time. Configure the OIDC issuer, audience and JWKS URL. Use an OIDC API registration that issues RS256 access tokens with the `argus.admin` app role. For Microsoft Entra ID use the tenant-specific issuer and keys from its OpenID configuration. Grant the role explicitly and test it with a non-production tenant first.
+Obtain the release source, review the pinned base image digests, and validate both Compose files. Provision four distinct database and broker passwords in a private environment file supplied at deployment time. Configure the OIDC issuer, audience and JWKS URL. The API checks every outbound destination against the [outbound connection policy](../architecture/adr/0003-outbound-connection-policy.md): if the identity provider resolves to a private address, add its range to `ARGUS_EGRESS_ALLOW_NETWORKS` as a JSON list. Restrict container egress at the host firewall as well. Use an OIDC API registration that issues RS256 access tokens with the `argus.admin` app role. For Microsoft Entra ID use the tenant-specific issuer and keys from its OpenID configuration. Grant the role explicitly and test it with a non-production tenant first.
 
 ```sh
 docker compose -f compose.yml -f compose.prod.yml config --quiet

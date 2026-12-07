@@ -52,6 +52,9 @@ class APISettings(Settings):
     oidc_issuer: str = ""
     oidc_audience: str = ""
     oidc_jwks_url: str = ""
+    # JSON lists of CIDR ranges, e.g. ARGUS_EGRESS_ALLOW_NETWORKS='["10.20.0.0/16"]'.
+    egress_allow_networks: list[str] = []
+    egress_deny_networks: list[str] = []
     readiness_cache_seconds: float = Field(default=5.0, ge=0, le=60)
 
     @model_validator(mode="after")
@@ -62,6 +65,12 @@ class APISettings(Settings):
             or len(self.dev_token.get_secret_value()) < 32
         ):
             raise ValueError("Development authentication requires development mode and a token")
+        from argus.egress import EgressPolicy
+
+        try:
+            EgressPolicy.from_strings(self.egress_allow_networks, self.egress_deny_networks)
+        except ValueError as error:
+            raise ValueError("Egress networks must be valid CIDR ranges") from error
         oidc_fields = (self.oidc_issuer, self.oidc_audience, self.oidc_jwks_url)
         if self.environment == "production" or any(oidc_fields):
             if not all(value.strip() for value in oidc_fields):

@@ -4,7 +4,9 @@ nav:
   - Home: index.md
   - Platform architecture: architecture/platform.md
   - Extension SDKs: architecture/sdk-contracts.md
-  - Architecture decisions: architecture/adr/0001-foundation.md
+  - Architecture decisions:
+      - ADR 0001 foundation: architecture/adr/0001-foundation.md
+      - ADR 0003 outbound connection policy: architecture/adr/0003-outbound-connection-policy.md
   - Windows and WSL2: development/windows-wsl2.md
   - Testing: development/testing.md
   - Ubuntu deployment: installation/ubuntu.md

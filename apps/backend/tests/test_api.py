@@ -17,10 +17,25 @@ from fastapi.testclient import TestClient
 
 from argus.api import create_app
 from argus.config import APISettings
+from argus.egress import Destination, EgressPolicy, resolve_destination
 from argus.service import Dependencies, ReadinessCache
 
 DEV_TOKEN = "synthetic-dev-token-for-unit-tests-only"  # noqa: S105
 BASE = "/api/v1"
+
+
+def synthetic_destination(address: str):  # type: ignore[no-untyped-def]
+    """Resolve every host to ``address`` instead of using DNS."""
+
+    def resolve(url: str, policy: EgressPolicy) -> Destination:
+        return resolve_destination(url, policy, lambda host, port: [address])
+
+    return resolve
+
+
+@pytest.fixture(autouse=True)
+def public_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("argus.auth.resolve_destination", synthetic_destination("8.8.8.8"))
 
 
 @pytest.fixture
@@ -269,3 +284,27 @@ def test_identity_provider_outage_is_503(services: Mock, monkeypatch: pytest.Mon
         response = client.get(f"{BASE}/system/status", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "30"
+
+
+def test_jwks_fetch_obeys_egress_policy(services: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
+    fetched: list[str] = []
+    monkeypatch.setattr("argus.auth.resolve_destination", synthetic_destination("10.0.0.7"))
+    monkeypatch.setattr(
+        jwt.PyJWKClient, "fetch_data", lambda self: fetched.append(self.uri) or {"keys": []}
+    )
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    token = jwt.encode(claims(), key, "RS256", headers={"kid": "any"})
+    for allow, expected in (([], 503), (["10.0.0.0/24"], 401)):
+        settings = APISettings(
+            environment="production",
+            oidc_issuer=ISSUER,
+            oidc_jwks_url=f"{ISSUER}/jwks",
+            oidc_audience="argus-api",
+            egress_allow_networks=allow,
+        )
+        with TestClient(create_app(settings, services)) as client:
+            response = client.get(
+                f"{BASE}/system/status", headers={"Authorization": f"Bearer {token}"}
+            )
+        assert response.status_code == expected
+    assert fetched  # the allowed configuration reached the (stubbed) network fetch
