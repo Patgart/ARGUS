@@ -35,11 +35,11 @@ The script:
 
 1. Verifies the checksums and the archive before it changes anything.
 2. Stops the API, worker and scheduler.
-3. Drops the `argus` database and restores it from the archive.
+3. Renames the active database to `argus_before_restore`, then restores the archive into `argus`.
 4. Checks that the restored Alembic revision matches the manifest.
-5. Starts the services again. The migration job upgrades an older backup to the current code.
+5. Starts the services and waits for readiness. The migration job upgrades an older backup to the current code. Once the services are ready, the script removes the retained database.
 
-If any step fails, the application services stay stopped and the script says so. Fix the cause and run it again.
+If restore fails after the rename, the previous database is available as `argus_before_restore`. The script refuses another restore while it exists. To recover the previous database, stop application services, remove the failed replacement if present, rename `argus_before_restore` to `argus`, and restart the previous compatible application revision. Keep both copies until you have identified which database to recover. Plan space for the retained database and the restored archive during the procedure.
 
 **Disaster recovery on a new host or after losing volumes:** restore the repository and `.env`, run `docker compose up -d --wait` so that the database is bootstrapped with the roles, then run the restore.
 
@@ -49,7 +49,7 @@ If any step fails, the application services stay stopped and the script says so.
 scripts/rotate-db-passwords.sh
 ```
 
-This generates new passwords for the runtime role (`argus`) and the migration role (`argus_migrator`) and applies them in PostgreSQL. It then writes them to `.env` (mode 0600) and recreates the services. The passwords never appear on a command line. Connections with the old passwords are refused from then on. The administrator password (`ARGUS_DB_ADMIN_PASSWORD`) only applies when a database volume is first created.
+Run rotation from a checkout whose root `.env` supplies both database role passwords, each on one assignment line. The script prepares the replacement file with restricted permissions, applies both role changes in one PostgreSQL transaction, then installs the file and recreates the services. Passwords travel through the process environment and PostgreSQL input, with no plaintext in command arguments. If PostgreSQL or file replacement fails, the script retains the prepared `.env.rotate.*` file. Verify against the database which credentials work before promoting that file or trying the rotation again. Protect it like `.env`. If service recreation fails after the file replacement, retry Compose with the updated `.env`. The administrator password (`ARGUS_DB_ADMIN_PASSWORD`) only applies when a database volume is first created.
 
 ## Rotate the broker password
 

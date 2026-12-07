@@ -13,11 +13,8 @@ compose=${ARGUS_COMPOSE:-docker compose}
 target=${1:-backups/$(date -u +%Y%m%dT%H%M%SZ)}
 umask 077
 
-if [ -e "$target" ]; then
-  echo "backup: $target already exists; refusing to overwrite" >&2
-  exit 1
-fi
-mkdir -p "$target"
+mkdir -p -- "$(dirname -- "$target")"
+mkdir -- "$target" || { echo "backup: cannot create $target; refusing to overwrite" >&2; exit 1; }
 trap 'echo "backup: failed; removing incomplete $target" >&2; rm -rf -- "$target"' EXIT
 
 db() { $compose exec -T argus-db "$@"; }
@@ -25,7 +22,7 @@ db() { $compose exec -T argus-db "$@"; }
 head=$(db psql -U postgres -d argus -tAX -v ON_ERROR_STOP=1 -c 'SELECT version_num FROM alembic_version')
 db pg_dump -U postgres -d argus --format=custom --create > "$target/argus.dump"
 # Prove the archive is complete and readable before calling the backup good.
-db pg_restore --list < "$target/argus.dump" > /dev/null
+db pg_restore --exit-on-error --file=/dev/null < "$target/argus.dump"
 
 {
   echo "created_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"

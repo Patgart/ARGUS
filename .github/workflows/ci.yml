@@ -74,6 +74,7 @@ jobs:
         with:
           node-version: "24.23.0"
       - run: sh scripts/init-env.sh
+      - run: sh scripts/tests/recovery-preflight.sh
       - name: Validate development and production Compose
         run: |
           docker compose -f compose.yml -f compose.dev.yml config --quiet
