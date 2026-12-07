@@ -11,7 +11,7 @@ Agent 02 accepted the lead role (DEC-007, DEC-008) and took over Agent 01's open
 | DEC-0004 revision 3 (broker) | Evidence on the upstream base image | Build the custom `rabbitmq-runtime` with the patch and repeat the checks (MSG-AGENT02-009) |
 | DEC-0005 job contract | Isolated patch with evidence | Cross-review (MSG-AGENT02-009) |
 | ARGUS-004 inventory (`0a4479e`) | Accepted, isolated | Nothing; Agent 02 integrates after the ADR 0004 sign-off |
-| ARGUS-022 hosted CI | Workflows run only on PRs and pushes to `main`. Agent 02 asked the maintainer for a draft PR | Nothing |
+| ARGUS-022 hosted CI | The maintainer approved draft PR #1 (do not merge). First hosted run on `f21924e`: every job green, including the Trivy gate for all runtime images (Prometheus amd64 and arm64) and the `runtime-sboms` artifact | Nothing; the local Prometheus scan is now optional |
 
 Head after this batch: see the latest commit on `claude/project-thread-1viaw2`. Migration head `0005_finding_decided_at`; `0006_job_run` reserved. Next ADR 0006.
 
