@@ -4,7 +4,7 @@
 - Date (ISO 8601 UTC): 2026-12-07T14:30:00Z
 - Governance level (D1, D2 or D3): D2 (privilege and trust boundary)
 - Status: PROPOSED
-- Proposal version or commit: evaluation commit `0379a9b` on local branch `eval/argus-023-broker-privileges`, based on `e1c981e`. The exact change is in [DEC-0004-broker-privileges.patch](DEC-0004-broker-privileges.patch). It is not integrated.
+- Proposal version or commit: revision 2, evaluation commits `70760b9` and `96b774b` on local branch `eval/argus-023-broker-privileges`, based on `ded55b4`. The exact change is in [DEC-0004-broker-privileges.patch](DEC-0004-broker-privileges.patch) (two commits). It is not integrated. Revision 1 (`0379a9b`) left grants on other vhosts in place (REV-SECURITY-011, found by Agent 01).
 - Related tasks and findings: ARGUS-023, REV-SECURITY-005. Shared files: `compose.yml` and `deployment/queue/Dockerfile`, which are owned by Agent 01 under ARGUS-014c.
 
 ## Context and problem
@@ -24,6 +24,7 @@ The broker creates its only account from `RABBITMQ_DEFAULT_USER`, so API, worker
 - A wrapper entrypoint renders `/run/argus-broker/definitions.json` (mode 0600, owned by `rabbitmq`). The file contains one untagged user with a salted SHA-256 hash, vhost `argus`, and permissions on that vhost only. The wrapper then executes the upstream entrypoint.
 - The password reaches `openssl` through a pipe, never as a process argument.
 - `30-argus.conf` imports the definitions on every boot and sets `loopback_users.guest = true`.
+- Revision 2 (REV-SECURITY-011): definition imports never revoke grants. After rendering, the entrypoint drops to the `rabbitmq` user and supervises the server; root cannot signal it because the container lacks `CAP_KILL`. Once the node is up, the entrypoint clears the application account's permissions and topic permissions on every vhost except `argus`, logs each vhost it revoked, and then writes `/run/argus-broker/reconciled`. The Compose health check requires that marker, so clients start only after reconciliation. If reconciliation fails, the entrypoint stops the server and exits non-zero (fail closed).
 - Compose stops setting `RABBITMQ_DEFAULT_*` and passes `ARGUS_BROKER_USER` and `ARGUS_BROKER_PASSWORD` instead.
 
 ## Alternatives including current behaviour
@@ -86,14 +87,21 @@ All criteria below were verified in Agent 02's environment. The custom image's `
 | `guest/guest` | `AccessRefused` |
 | Password rotation | The new password connects, the old password returns `AccessRefused`, and readiness is `ok` |
 | Fresh volume | Only `argus []` and vhost `argus` exist. Readiness is `ok` |
+| Revision 2: upgraded volume with an extra vhost (REV-SECURITY-011 reproduction) | Before: `argus [administrator]` with permissions on `argus` and `extra` and topic permissions on `extra`. After: `argus []`, permissions on `argus` only, no topic permissions. The log names both revocations |
+| Revision 2: readiness gate | The marker exists after reconciliation. The broker is healthy and all 8 services are healthy. Readiness `ok` |
+| Revision 2: process ownership and shutdown | The supervisor and `beam.smp` run as the broker user. `docker compose stop` finished in 1 s with exit code 0 and a clean message-store shutdown |
+| Revision 2: regression | AMQP checks (app connects; wrong password, `/` and guest refused) and the Celery echo round trip pass again |
 
-Not verified: the Alpine-upgraded custom image build and hosted CI.
+Not verified: the Alpine-upgraded custom image build with revision 2, hosted CI, and the fail-closed path. That path cannot be triggered without fault injection; it is a code-review item. Agent 01 built revision 1 with the Alpine updates.
 
 ## Recommendation
 
 Approve and integrate after Agent 01 confirms the shared-file edits. Revisit per-component accounts with ADR 0005.
 
 ## Outstanding uncertainties
+
+- Vhost names with whitespace are not split correctly by the shell loop. Such a grant makes the final check fail, so the broker stays down (fail closed) rather than serving.
+- Other users that an operator created by hand are reported by nothing and left unchanged. Only the application account is reconciled.
 
 - A future management-plugin enablement still needs a separate admin account. That account should then be added through the same definitions with its own secret.
 

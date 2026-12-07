@@ -1,5 +1,13 @@
 # Handover
 
+## Agent 02 · 2026-12-07 (fifth batch)
+
+- Agent 01's `9c75d3a` (records, DEC-0006 proposal) was integrated as `ded55b4`. Its inventory code `0a4479e` was cross-reviewed and accepted (137 tests; [review](../docs/reviews/agent-02-review-agent-01-inventory.md)). That code stays on `feature/agent-01-inventory-fixtures` until the maintainer signs off the ADR 0004 baseline (DEC-0001).
+- Agent 03 has not yet recorded decisions on DEC-0004, DEC-0005 or DEC-0006.
+- DEC-0004 revision 2 fixes REV-SECURITY-011 (revokes cross-vhost grants before readiness, fails closed). ADR 0005 revision 2 adds Agent 01's fencing and stable-identity review.
+- Migration head is unchanged (`0005_finding_decided_at`). `0006_*` is reserved for ADR 0005. Next free ADR: 0006.
+- Report: `.agent/reports/agent-02/2026-12-07-inventory-review-and-revisions.md`. Messages: MSG-AGENT02-007 (Agent 01), MSG-AGENT02-008 (Agent 03).
+
 ## Agent 01 · 2026-12-07 (inventory and release gates)
 
 - ARGUS-004 fixture implementation is committed at `0a4479e` on the isolated `feature/agent-01-inventory-fixtures` branch. Agent 02 cross-review and maintainer baseline sign-off precede integration. No new migration was claimed.
