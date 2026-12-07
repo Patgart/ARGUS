@@ -16,13 +16,13 @@
 | ARGUS-011 | P2 | Planned | ARGUS-006 | Run schema-validated provider responses with explicit workflow routing and isolated credentials |
 | ARGUS-012 | P2 | Planned | ARGUS-011 | Answer a fixture query with evidence the authenticated principal can access |
 | ARGUS-013 | P2 | Planned | ARGUS-009, ARGUS-010 | Track remediation to closure with audit evidence, SLA state and documented exceptions |
-| ARGUS-015 | P0 | In progress (Agent 02) | — | `argus` can read `alembic_version`; migrations grant through one helper; PostgreSQL integration test proves upgrade/downgrade/upgrade and runtime grants on every table; readiness reports `schema` and returns 503 when not at head |
-| ARGUS-016 | P0 | In progress (Agent 02) | — | Repeated and concurrent readiness calls within the TTL run each dependency probe once (unit test and runtime AMQP connection count) |
-| ARGUS-017 | P0 | In progress (Agent 02) | — | Gateway sends CSP, Permissions-Policy and COOP, rate-limits `/api/` with 429, sets proxy timeouts; dashboard and Swagger still render |
-| ARGUS-018 | P0 | In progress (Agent 02) | — | Single JWKS client; IdP outage returns 503; tests for expired, wrong issuer, `alg=none`, HS256 confusion, unknown `kid` return 401 |
-| ARGUS-019 | P0 | In progress (Agent 02) | — | `argus.egress` rejects private, loopback, link-local, metadata and userinfo destinations by default with tested CIDR allow overrides; ADR 0003 |
-| ARGUS-020 | P0 | In progress (Agent 02) | ARGUS-015 | ADR 0002; migration for runs, assets, scoped identifiers, observations, vulnerabilities, findings, evidence and events; lifecycle tests prove incomplete runs never resolve findings and multi-source reports deduplicate |
-| ARGUS-021 | P1 | In progress (Agent 02) | — | Backend runtime image without uv; Redis `noeviction`; API container probe uses `/health`; `pids_limit` everywhere; stack healthy |
+| ARGUS-015 | P0 | Verified locally (Agent 02) | — | `argus` can read `alembic_version`; migrations grant through one helper; PostgreSQL integration test proves upgrade/downgrade/upgrade and runtime grants on every table; readiness reports `schema` and returns 503 when not at head |
+| ARGUS-016 | P0 | Verified locally (Agent 02) | — | Repeated and concurrent readiness calls within the TTL run each dependency probe once (unit test and runtime AMQP connection count) |
+| ARGUS-017 | P0 | Verified locally (Agent 02) | — | Gateway sends CSP, Permissions-Policy and COOP, rate-limits `/api/` with 429, sets proxy timeouts; dashboard and Swagger still render |
+| ARGUS-018 | P0 | Verified locally (Agent 02) | — | Single JWKS client; IdP outage returns 503; tests for expired, wrong issuer, `alg=none`, HS256 confusion, unknown `kid` return 401 |
+| ARGUS-019 | P0 | Verified locally (Agent 02) | — | `argus.egress` rejects private, loopback, link-local, metadata and userinfo destinations by default with tested CIDR allow overrides; ADR 0003 |
+| ARGUS-020 | P0 | Implemented, ADR review required | ARGUS-015 | ADR 0002; migration for runs, assets, scoped identifiers, observations, vulnerabilities, findings, evidence and events; lifecycle tests prove incomplete runs never resolve findings and multi-source reports deduplicate |
+| ARGUS-021 | P1 | Verified locally (Agent 02) | — | Backend runtime image without uv; Redis `noeviction`; API container probe uses `/health`; `pids_limit` everywhere; stack healthy |
 | ARGUS-022 | P1 | Planned (maintainer) | — | Workflows pass on GitHub; `main` protected with required checks; private vulnerability reporting enabled |
 | ARGUS-023 | P1 | Planned | ARGUS-021 | Application broker users have no tags and vhost-scoped permissions only |
 | ARGUS-024 | P1 | Planned | ARGUS-020 | JSON logs with timestamp and route; audited operations write `audit_event` atomically |

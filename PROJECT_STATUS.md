@@ -15,6 +15,15 @@ The application shell, versioned FastAPI API, React health dashboard, Alembic re
 - Both optional monitoring containers passed their health checks. Prometheus recorded `probe_success=1` for the gateway readiness route.
 - npm and installed Python package audits found zero known vulnerabilities. The npm licence check found no high or critical policy findings and a secret scan of the staged foundation found no secrets.
 
+## Agent 02 hardening batch (2026-12-07, verified locally)
+
+Branch `review/agent-02-initial-assessment`, published as `claude/project-thread-1viaw2`. See the [review](docs/reviews/agent-02-initial-review.md) and [implementation report](.agent/reports/agent-02/2026-12-07-initial-hardening.md).
+
+- Implemented and verified: runtime database grants and schema-head readiness (`0002_runtime_grants`), coalesced readiness probes, gateway CSP, Permissions-Policy and rate limits, shared JWKS client with 503 on IdP outage, outbound connection policy (ADR 0003), multi-stage backend image, liveness container probe, Redis `noeviction`, process limits.
+- Implemented, design review required: core data model and finding lifecycle (ADR 0002 proposed, migration `0003_core_model`, `argus.domain`). No API endpoints or UI use it yet.
+- Backend: 123 tests passed with PostgreSQL integration tests enabled (Ruff and mypy clean). Frontend: lint, 4 Vitest tests and build passed. Compose development stack healthy at `0003_core_model`, Celery smoke passed, three Playwright tests passed against the development stack and against the production frontend image with the strict CSP.
+- Not verified by Agent 02: hosted GitHub workflows, Trivy image scans.
+
 ## Open acceptance checks
 
 - Resolve fixable vulnerabilities reproduced by local image scans, including the critical finding in pgvector. CycloneDX SBOMs were generated locally. GitHub-hosted CI and artifact uploads remain pending.
