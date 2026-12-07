@@ -6,7 +6,7 @@
 | ARGUS-002 | P0 | Verified locally | ARGUS-001 | All long-lived services healthy, migrations exit successfully, Playwright and worker/Beat probes pass through Compose |
 | ARGUS-003 | P0 | Planned | ARGUS-002 | Validate API credentials and roles against staging OIDC, TLS termination and rehearsed recovery |
 | ARGUS-014 | P0 | Partial. All eight images have local SBOMs. Prometheus and hosted CI remain open. Owner Agent 01 | ARGUS-001 | All deployment images pass the fixable high and critical gate, with CycloneDX SBOMs produced by hosted CI. See [review response](docs/reviews/agent-01-review-response.md) |
-| ARGUS-004 | P1 | Identity rules implemented under ARGUS-020. Transactional ingestion planned | ARGUS-020 | Persist asset correlation and source observations idempotently and validate source/run/asset provenance with synthetic fixtures |
+| ARGUS-004 | P1 | Identity rules implemented under ARGUS-020. Transactional ingestion planned | ARGUS-020 | Persist asset correlation and source observations idempotently and validate source/run/asset provenance with synthetic fixtures. Bound future `observed_at` values and take run start times from the database (REV-DATABASE-006) |
 | ARGUS-005 | P1 | Planned | ARGUS-004 | Read-only NetBox and CrowdStrike fixture ingestion is repeatable and idempotent |
 | ARGUS-006 | P1 | Planned | ARGUS-004 | CVE, NVD, KEV, EPSS and advisory records normalise with provenance and version matching |
 | ARGUS-007 | P1 | Planned | ARGUS-004 | Validate scanner output contracts and scope-policy model with synthetic evidence |

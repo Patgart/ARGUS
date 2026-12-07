@@ -2,7 +2,7 @@
 
 ## Phase 0 · Foundation
 
-The application shell, versioned FastAPI API, React health dashboard, worker and scheduler are in place. The core schema models assets, findings, provenance and audit events through migration `0004_audit_event`. Connector ingestion, asset and finding API routes, active scanning, Cortex and Copilot remain planned. The optional monitoring overlay probes API readiness. See [Roadmap](ROADMAP.md) and [Backlog](BACKLOG.md).
+The application shell, versioned FastAPI API, React health dashboard, worker and scheduler are in place. The core schema models assets, findings, provenance and audit events through migration `0005_finding_decided_at`. Connector ingestion, asset and finding API routes, active scanning, Cortex and Copilot remain planned. The optional monitoring overlay probes API readiness. See [Roadmap](ROADMAP.md) and [Backlog](BACKLOG.md).
 
 ## Verified locally
 
@@ -24,6 +24,7 @@ Branch `review/agent-02-initial-assessment`, published as `claude/project-thread
 - Implemented, design review required: core data model and finding lifecycle (ADR 0004 proposed, migration `0003_core_model`, `argus.domain`). No API endpoints or UI use it yet.
 - Backend: 123 tests passed with PostgreSQL integration tests enabled (Ruff and mypy clean). Frontend: lint, 4 Vitest tests and build passed. Compose development stack healthy at `0003_core_model`, Celery smoke passed, three Playwright tests passed against the development stack and against the production frontend image with the strict CSP.
 - Second batch: Agent 01's image remediation (ARGUS-014) merged after review; JSON logging and append-only audit trail (ARGUS-024, migration `0004_audit_event`). Backend 130 tests passed with PostgreSQL; Compose stack healthy at `0004_audit_event`; worker and API emit JSON logs.
+- Third batch: Agent 01's late-evidence and queue-image follow-ups reviewed and merged; verification evidence is now ordered on the database clock (ARGUS-031, migration `0005_finding_decided_at`). Backend 132 tests passed with PostgreSQL; Compose stack healthy at `0005_finding_decided_at`.
 - Not verified by Agent 02: hosted GitHub workflows, Trivy image scans, and building Agent 01's patched database and gateway images (package hosts blocked in Agent 02's environment).
 
 ## Open acceptance checks

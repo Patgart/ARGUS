@@ -10,8 +10,9 @@ from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.exc import ProgrammingError
 
 from argus.config import DatabaseSettings
-from argus.domain.findings import Detection, record_absence, record_detection
-from argus.domain.lifecycle import Confidence, Status
+from argus.domain.audit import Actor
+from argus.domain.findings import Detection, change_status, record_absence, record_detection
+from argus.domain.lifecycle import ActorKind, Confidence, Status
 from tests.postgres import Cluster, alembic
 
 T0 = datetime(2026, 12, 1, tzinfo=UTC)
@@ -166,6 +167,76 @@ def test_delayed_evidence_preserves_the_newer_workflow_state(engine: Engine) -> 
         assert c.execute(text("SELECT count(*) FROM finding_event")).scalar_one() == 2
 
         detect(T0 + timedelta(hours=6))
+        assert status_of(c, finding) == "open"
+
+
+def fresh_run(connection: Connection, source: UUID) -> UUID:
+    """A run the database starts now, after any decision made earlier in the transaction."""
+    return insert(
+        connection,
+        "INSERT INTO collection_run (source_instance_id, started_at, finished_at, status,"
+        " completeness) VALUES (:s, clock_timestamp(), clock_timestamp(), 'succeeded',"
+        " 'complete')",
+        s=source,
+    )
+
+
+def test_verification_orders_evidence_on_the_server_clock(engine: Engine) -> None:
+    """Skewed source clocks: only runs started after a request verify it (REV-DATABASE-005)."""
+    reviewer = Actor(ActorKind.USER, "fixture-reviewer")
+    with engine.begin() as c:
+        source = insert(c, "INSERT INTO source_instance (kind, name) VALUES ('fixture', 'skew')")
+        asset = insert(c, "INSERT INTO asset (display_name) VALUES ('skew-host')")
+        vulnerability = insert(
+            c, "INSERT INTO vulnerability (scheme, identifier) VALUES ('TEST', 'skew')"
+        )
+        record_detection(
+            c,
+            run(c, source, "succeeded", "complete", T0),
+            Detection(asset, vulnerability, Confidence.CONFIRMED, T0),
+        )
+        finding = c.execute(text("SELECT id FROM finding")).scalar_one()
+
+        def request() -> None:
+            change_status(c, finding, Status.PENDING_VERIFICATION, reviewer, "patched")
+            assert status_of(c, finding) == "pending_verification"
+
+        def absent(run_id: UUID, at: datetime) -> None:
+            record_absence(c, run_id, finding, at, covers_asset=True, detects_vulnerability=True)
+
+        ahead = datetime.now(UTC) + timedelta(days=1)
+        request()
+        # A run that started before the request cannot verify it, even if the source clock
+        # runs ahead of the database.
+        absent(
+            run(c, source, "succeeded", "complete", T0 + timedelta(hours=1)),
+            ahead,
+        )
+        assert status_of(c, finding) == "pending_verification"
+
+        # A run started after the request verifies it, even if the source clock lags.
+        absent(fresh_run(c, source), T0 + timedelta(hours=1))
+        assert status_of(c, finding) == "resolved"
+
+        # Reopen, request again, and let a lagging source report the finding: it reopens.
+        record_detection(
+            c,
+            fresh_run(c, source),
+            Detection(asset, vulnerability, Confidence.CONFIRMED, ahead + timedelta(hours=1)),
+        )
+        assert status_of(c, finding) == "open"
+        request()
+        record_detection(
+            c,
+            run(c, source, "succeeded", "complete", T0 + timedelta(hours=2)),
+            Detection(asset, vulnerability, Confidence.CONFIRMED, ahead + timedelta(days=1)),
+        )
+        assert status_of(c, finding) == "pending_verification"
+        record_detection(
+            c,
+            fresh_run(c, source),
+            Detection(asset, vulnerability, Confidence.CONFIRMED, T0 + timedelta(hours=3)),
+        )
         assert status_of(c, finding) == "open"
 
 

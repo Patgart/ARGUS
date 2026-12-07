@@ -4,6 +4,7 @@
 
 - Updated RabbitMQ and Redis runtime libraries, and switched custom runtime builds to targeted security upgrades from signed repositories. PostgreSQL now builds gosu from its upstream Git commit.
 - Preserved newer finding workflow decisions when older evidence arrives after them, while retaining the evidence and correcting first and last detection timestamps.
+- Verification now accepts only collection runs that started after the request, compared on the database clock, so skewed scanner clocks cannot block or fake a verification (migration `0005_finding_decided_at`).
 
 - Added JSON logging for API and workers with route templates instead of raw paths, security events for failed authentication, and an append-only audit trail for manual finding status changes (migration `0004_audit_event`).
 - Added the core data model for provenance, assets, findings and append-only evidence with a deterministic finding lifecycle (ADR 0004, proposed).

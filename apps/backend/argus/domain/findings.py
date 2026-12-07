@@ -69,9 +69,11 @@ def record_detection(connection: Connection, run_id: UUID, detection: Detection)
     if inserted is not None:
         finding_id, transition, previous = inserted, initial, None
     else:
-        finding_id, current, changed_at = _lock(connection, detection)
+        finding_id, current, changed_at, decided_at = _lock(connection, detection)
         transition = on_detected(current, detection.confidence)
-        if current.status is Status.PENDING_VERIFICATION and detection.observed_at <= changed_at:
+        if current.status is Status.PENDING_VERIFICATION and not _run_follows(
+            connection, run_id, decided_at
+        ):
             transition = Transition(current, False, "detection predates the verification request")
         elif current.status is Status.RESOLVED:
             latest_absence = connection.execute(
@@ -117,14 +119,16 @@ def record_absence(
     )
     row = connection.execute(
         text(
-            "SELECT status, confidence, last_seen, status_changed_at FROM finding "
+            "SELECT status, confidence, last_seen, decided_at FROM finding "
             "WHERE id = :id FOR UPDATE"
         ),
         {"id": finding_id},
     ).one()
     current = FindingState(*_state(row.status, row.confidence))
     transition = on_absent(current, context)
-    if transition.changed and observed_at <= max(row.last_seen, row.status_changed_at):
+    if transition.changed and (
+        observed_at <= row.last_seen or not _run_follows(connection, run_id, row.decided_at)
+    ):
         transition = Transition(current, False, "absence is not newer than the finding state")
     kind = "absent" if context.conclusive else "inconclusive"
     _evidence(
@@ -175,7 +179,8 @@ def change_status(
         connection.execute(
             text(
                 "UPDATE finding SET status = :status, "
-                "status_changed_at = GREATEST(status_changed_at, clock_timestamp()) WHERE id = :id"
+                "status_changed_at = GREATEST(status_changed_at, clock_timestamp()), "
+                "decided_at = clock_timestamp() WHERE id = :id"
             ),
             {"status": transition.state.status.value, "id": finding_id},
         )
@@ -204,11 +209,27 @@ def _state(status: str, confidence: str) -> tuple[Status, Confidence]:
     return Status(status), Confidence(confidence)
 
 
-def _lock(connection: Connection, detection: Detection) -> tuple[UUID, FindingState, datetime]:
+def _run_follows(connection: Connection, run_id: UUID, decided_at: datetime | None) -> bool:
+    """Whether a run started after the latest manual decision, compared on the server clock.
+
+    Source timestamps come from scanner and agent clocks, which can be skewed against the
+    database clock that stamps manual decisions (REV-DATABASE-005).
+    """
+    if decided_at is None:
+        return True
+    started: datetime = connection.execute(
+        text("SELECT started_at FROM collection_run WHERE id = :id"), {"id": run_id}
+    ).scalar_one()
+    return started > decided_at
+
+
+def _lock(
+    connection: Connection, detection: Detection
+) -> tuple[UUID, FindingState, datetime, datetime | None]:
     row = connection.execute(
         text(
             """
-            SELECT id, status, confidence, status_changed_at FROM finding
+            SELECT id, status, confidence, status_changed_at, decided_at FROM finding
             WHERE asset_id = :asset AND vulnerability_id = :vulnerability
               AND component_key = :component
             FOR UPDATE
@@ -220,7 +241,8 @@ def _lock(connection: Connection, detection: Detection) -> tuple[UUID, FindingSt
             "component": detection.component_key,
         },
     ).one()
-    return row.id, FindingState(*_state(row.status, row.confidence)), row.status_changed_at
+    state = FindingState(*_state(row.status, row.confidence))
+    return row.id, state, row.status_changed_at, row.decided_at
 
 
 def _update(connection: Connection, finding_id: UUID, transition: Transition, at: datetime) -> None:

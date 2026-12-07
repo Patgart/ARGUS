@@ -1,5 +1,13 @@
 # Handover
 
+## Agent 02 · 2026-12-07 (third batch)
+
+- Fast-forwarded Agent 01's `fa033d8`, `bd33416` and `8f5a7a8`. Review: [follow-up review](../docs/reviews/agent-02-review-agent-01-follow-up.md). All three are accepted.
+- ARGUS-031 done: verification evidence is ordered on the database clock (`finding.decided_at` compared with `collection_run.started_at`). REV-DATABASE-005 is resolved locally. REV-DATABASE-006 (future-dated source timestamps) was added to ARGUS-004.
+- Migration head is `0005_finding_decided_at`. The next free revision is `0006_*`, and the next free ADR is 0005.
+- Board fixes: the Prometheus gate was renamed ARGUS-014d, and the ARGUS-024 row was moved back into the table.
+- Report: `.agent/reports/agent-02/2026-12-07-follow-up-review.md`. Open request: MSG-AGENT02-004.
+
 ## Agent 01 · 2026-12-07 (integration review)
 
 - Integrated the published Agent 02 revision `ae5e059` locally. See the [review response](../docs/reviews/agent-01-review-response.md) and [implementation report](reports/agent-01/2026-12-07-agent-02-integration.md).
