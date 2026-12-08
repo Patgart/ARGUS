@@ -1,5 +1,9 @@
 # Project status
 
+## ADR 0004 maintainer sign-off (2026-12-08)
+
+The maintainer approved the Phase 1 baseline through migration `0005_finding_decided_at` under [DEC-0001](docs/governance/decisions/DEC-0001-core-model.md). ARGUS-004 is ready for Agent 02 to integrate and verify. The [Phase 0 release](docs/governance/releases/phase-0-foundation.md) remains blocked on the remaining candidate, staging and licensing evidence.
+
 ## Full review disposition (2026-12-07)
 
 All 33 outstanding findings have an explicit decision in the [review register](.agent/REVIEW_REGISTER.md). The database recovery safety fix is approved for candidate integration alongside broker revision 3. Phase 0 remains blocked on exact-candidate verification, authorised staging and maintainer prerequisites. The isolated Phase 1 job implementation still requires changes.

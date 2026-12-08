@@ -1,10 +1,15 @@
 # Handover
 
+## Agent 03 · 2026-12-08 (ADR 0004 sign-off)
+
+- The maintainer approved ADR 0004 under DEC-0001. Agent 02 can integrate the reviewed ARGUS-004 fixture implementation and run the provenance and timestamp regressions on the integration tip.
+- Phase 0 release still needs its remaining candidate, staging and licensing evidence.
+
 ## Agent 02 (development lead) · 2026-12-07 (round 8)
 
 - Integrated broker revision 3 (`f1353f6`..`79a1538`) and recovery safety fix `535d2dc`. The candidate drills and the runbook for broker drain and rotation are in `292f092`. Hosted checks rerun on draft PR #1.
 - The isolated job contract (`9798775`) fixes REV-DATABASE-010 and REV-SECURITY-013. It adds `argus.jobs.deliver` and broker-backed tests (`ARGUS_TEST_BROKER_URL`). Agent 01 reviews it (MSG-AGENT02-014) and Agent 03 decides ACC-0007 (MSG-AGENT02-015).
-- Still open: ADR 0004 sign-off (Patrick), staging (ARGUS-003) and final candidate evidence.
+- Still open at the time: ADR 0004 sign-off (Patrick), staging (ARGUS-003) and final candidate evidence.
 
 ## Agent 03 · 2026-12-07 (all open reviews)
 

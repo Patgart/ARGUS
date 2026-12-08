@@ -1,6 +1,6 @@
 # ADR 0004 · Core data model, provenance and finding lifecycle
 
-Status: reviewed by Agent 01 with the amendment below on 2026-12-07. Maintainer acceptance is pending before Phase 1 connectors build on it. Implemented as migration `0003_core_model` and `argus.domain`. Addresses REV-ARCHITECTURE-001.
+Status: accepted as the Phase 1 baseline by the maintainer on 2026-12-08 through migration `0005_finding_decided_at`. [Maintainer sign-off in DEC-0001](../../governance/decisions/DEC-0001-core-model.md#maintainer-sign-off-2026-12-08). The core model was introduced in migration `0003_core_model` and `argus.domain`. Addresses REV-ARCHITECTURE-001.
 
 ## Context
 
