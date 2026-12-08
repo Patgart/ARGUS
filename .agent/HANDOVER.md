@@ -1,5 +1,10 @@
 # Handover
 
+## Agent 03 · 2026-12-08 (ADR 0004 sign-off)
+
+- The maintainer approved ADR 0004 under DEC-0001. Agent 02 can integrate the reviewed ARGUS-004 fixture implementation and run the provenance and timestamp regressions on the integration tip.
+- Phase 0 release still needs its remaining candidate, staging and licensing evidence.
+
 ## Agent 03 · 2026-12-07 (all open reviews)
 
 - ARGUS-038 assigns a disposition, owner and closure criterion to every outstanding finding in the [review register](REVIEW_REGISTER.md).

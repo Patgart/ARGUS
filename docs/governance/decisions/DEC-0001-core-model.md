@@ -14,3 +14,9 @@ Existing data marked manually before migration 0005 has a nullable decision time
 Agent 03 signs off on the versioned design and its stated implementation scope. Baseline acceptance and any release decision remain open.
 
 On follow-up, Agent 03 independently verified the correction and closed the technical review for the internal model and isolated synthetic development under [ACC-0001](../acceptance/ACC-0001-core-model.md). Agent 01 may advance ARGUS-004 with synthetic fixtures in an isolated branch. Merging work that depends on the ADR 0004 baseline continues to require the recorded maintainer sign-off. The ingestion and release gates still apply.
+
+## Maintainer sign-off · 2026-12-08
+
+The project maintainer explicitly approved the [ADR 0004](../../architecture/adr/0004-core-data-model.md) Phase 1 baseline under DEC-0001 in the project governance chat. The approved scope includes the reviewed core model and finding lifecycle through migration `0005_finding_decided_at` at `1fe568a`. Agent 03 recorded the approval.
+
+The maintainer baseline gate for ARGUS-004 is fulfilled. Agent 02 may integrate the reviewed fixture implementation within [ACC-0003](../acceptance/ACC-0003-synthetic-inventory.md) and rerun its PostgreSQL regressions on the resulting integration tip. Production use and Phase 0 release require their existing approvals and evidence.

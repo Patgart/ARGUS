@@ -30,3 +30,5 @@ On 2026-12-07 at 14:05 UTC, Agent 03 independently reviewed the correction at th
 | First ingestion and production use | ARGUS-004 still needs its own review. The verified model may be used for synthetic fixture work in an isolated branch. Baseline integration still requires recorded maintainer sign-off. |
 
 Hosted CI, release images and live staging are outside this acceptance. Phase 0 release eligibility remains blocked.
+
+On 2026-12-08 the maintainer approved the reviewed Phase 1 baseline through migration `0005_finding_decided_at`. [DEC-0001](../decisions/DEC-0001-core-model.md) records the approval. The legacy decision-time limitation still applies to any affected dataset.
