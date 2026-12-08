@@ -2,7 +2,7 @@
 
 ## Inventory integrated and current-inventory API (2026-12-08)
 
-Agent 02 integrated Agent 01's ARGUS-004 inventory ingestion (`0a4479e`) after the ADR 0004 sign-off. The provenance, replay, rollback, concurrency and future-timestamp regressions pass on the integration tip. ARGUS-005 has started with a paged current-inventory read model and `GET /api/v1/inventory/assets` (`argus.admin`). The read model defines deterministic precedence between observations of a record (REV-DATABASE-007). Still open for ARGUS-005: a fixture connector run through the job contract, which waits for ACC-0007; the frontend view; and a decision on a reader role. Integration broker revision 3 and recovery safety are on the branch; staging remains open.
+Agent 02 integrated Agent 01's ARGUS-004 inventory ingestion (`0a4479e`) after the ADR 0004 sign-off. The provenance, replay, rollback, concurrency and future-timestamp regressions pass on the integration tip. ARGUS-005 has started with a paged current-inventory read model and `GET /api/v1/inventory/assets` (`argus.admin`). The read model defines deterministic precedence between observations of a record (REV-DATABASE-007). Still open for ARGUS-005: a fixture connector run through the job contract, which waits for ACC-0007; a decision on a reader role; and the frontend view. The view needs browser sign-in first, because the web application has no OIDC login yet.
 
 ## ADR 0004 maintainer sign-off (2026-12-08)
 
