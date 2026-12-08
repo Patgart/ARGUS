@@ -1,0 +1,461 @@
+From 97376d366655b0c06b60aa5f7764d56b46bb737dbe75aec9d4f53363c634b7a3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:14:02 +0000
+Subject: [PATCH 1/3] feat(broker): run applications as an untagged
+ vhost-scoped RabbitMQ account
+
+Evaluation for ARGUS-023 (REV-SECURITY-005), submitted as DEC-0004.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VzcakMfemb8ptRaiLXDRw7
+---
+ compose.yml                                   |  6 +--
+ deployment/queue/Dockerfile                   |  4 ++
+ deployment/queue/rabbitmq/30-argus.conf       | 10 +++++
+ .../queue/rabbitmq/argus-broker-entrypoint.sh | 41 +++++++++++++++++++
+ 4 files changed, 58 insertions(+), 3 deletions(-)
+ create mode 100644 deployment/queue/rabbitmq/30-argus.conf
+ create mode 100755 deployment/queue/rabbitmq/argus-broker-entrypoint.sh
+
+diff --git a/compose.yml b/compose.yml
+index eeeca7c..13f72d0 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -152,9 +152,9 @@ services:
+     pids_limit: 512
+     hostname: argus-broker
+     environment:
+-      RABBITMQ_DEFAULT_USER: argus
+-      RABBITMQ_DEFAULT_PASS: ${ARGUS_BROKER_PASSWORD:?Generate .env first}
+-      RABBITMQ_DEFAULT_VHOST: argus
++      # Rendered into boot-time definitions: one untagged account limited to the argus vhost.
++      ARGUS_BROKER_USER: argus
++      ARGUS_BROKER_PASSWORD: ${ARGUS_BROKER_PASSWORD:?Generate .env first}
+     volumes:
+       - broker:/var/lib/rabbitmq
+     networks: [data]
+diff --git a/deployment/queue/Dockerfile b/deployment/queue/Dockerfile
+index a7be631..970cae3 100644
+--- a/deployment/queue/Dockerfile
++++ b/deployment/queue/Dockerfile
+@@ -1,6 +1,10 @@
+ # SPDX-License-Identifier: AGPL-3.0-only
+ FROM rabbitmq:4.2.9-alpine@sha256:260a1a45e055e8481ca5665bc4468e94b094200f6a58f11e3be0839adf702011 AS rabbitmq-runtime
+ RUN apk add --no-cache --upgrade busybox busybox-binsh libcrypto3 libssl3 ssl_client
++COPY --chmod=0644 rabbitmq/30-argus.conf /etc/rabbitmq/conf.d/30-argus.conf
++COPY --chmod=0755 rabbitmq/argus-broker-entrypoint.sh /usr/local/bin/argus-broker-entrypoint
++ENTRYPOINT ["argus-broker-entrypoint"]
++CMD ["rabbitmq-server"]
+ 
+ FROM redis:8.6.9-alpine@sha256:3e3576123ca0856a7060fae01421178e45f9965ebff00b012a934b2f34995e00 AS redis-runtime
+ RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client
+diff --git a/deployment/queue/rabbitmq/30-argus.conf b/deployment/queue/rabbitmq/30-argus.conf
+new file mode 100644
+index 0000000..38667dd
+--- /dev/null
++++ b/deployment/queue/rabbitmq/30-argus.conf
+@@ -0,0 +1,10 @@
++# SPDX-License-Identifier: AGPL-3.0-only
++# ARGUS broker policy (ARGUS-023). Loaded after the upstream defaults.
++
++# Accounts come only from the rendered definitions. Importing definitions on boot also
++# suppresses creation of the default guest account.
++definitions.import_backend = local_filesystem
++definitions.local.path = /run/argus-broker/definitions.json
++
++# Undo the upstream image's network access for guest, should the account ever exist.
++loopback_users.guest = true
+diff --git a/deployment/queue/rabbitmq/argus-broker-entrypoint.sh b/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
+new file mode 100755
+index 0000000..2aeb57e
+--- /dev/null
++++ b/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
+@@ -0,0 +1,41 @@
++#!/bin/sh
++# SPDX-License-Identifier: AGPL-3.0-only
++# Render RabbitMQ definitions for the application account, then hand over to the upstream
++# entrypoint. The definitions are imported on every boot, so a rotated password and the
++# least-privilege account settings also apply to existing broker volumes (ARGUS-023).
++set -eu
++
++: "${ARGUS_BROKER_PASSWORD:?ARGUS_BROKER_PASSWORD is required}"
++user="${ARGUS_BROKER_USER:-argus}"
++vhost="${ARGUS_BROKER_VHOST:-argus}"
++case "$user$vhost" in
++  *[!A-Za-z0-9_.-]*) echo "broker user and vhost must match [A-Za-z0-9_.-]+" >&2; exit 64 ;;
++esac
++
++# rabbit_password_hashing_sha256: base64(salt || sha256(salt || password)). The password is
++# read from the environment through a pipe and never appears in a process argument list.
++dir=/run/argus-broker
++umask 077
++mkdir -p "$dir"
++head -c 4 /dev/urandom > "$dir/salt"
++hash=$(
++  { cat "$dir/salt"; printf '%s' "$ARGUS_BROKER_PASSWORD"; } | openssl dgst -sha256 -binary \
++    | cat "$dir/salt" - | openssl base64 -A
++)
++rm -f "$dir/salt"
++
++cat > "$dir/definitions.json" <<JSON
++{
++  "users": [
++    {"name": "$user", "password_hash": "$hash",
++     "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": []}
++  ],
++  "vhosts": [{"name": "$vhost"}],
++  "permissions": [
++    {"user": "$user", "vhost": "$vhost", "configure": ".*", "write": ".*", "read": ".*"}
++  ]
++}
++JSON
++chown -R rabbitmq:rabbitmq "$dir"
++
++exec docker-entrypoint.sh "$@"
+-- 
+2.43.0
+
+
+From 1543fe6054f56d4dee09ca618c1b8e5341a85bf769938daee771ea591ae94b09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:40:11 +0000
+Subject: [PATCH 2/3] fix(broker): revoke application grants outside the ARGUS
+ vhost before readiness
+
+Definition imports never revoke permissions, so grants on other vhosts
+survived upgrades (REV-SECURITY-011). Supervise the server as the broker
+user, clear the account's permissions and topic permissions on every other
+vhost once the node is up, fail closed if that is not possible, and gate the
+health check on completion.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VzcakMfemb8ptRaiLXDRw7
+---
+ compose.yml                                   |   3 +-
+ .../queue/rabbitmq/argus-broker-entrypoint.sh | 100 ++++++++++++++----
+ 2 files changed, 80 insertions(+), 23 deletions(-)
+
+diff --git a/compose.yml b/compose.yml
+index 13f72d0..8ba0750 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -160,7 +160,8 @@ services:
+     networks: [data]
+     healthcheck:
+       <<: *health
+-      test: [CMD, rabbitmq-diagnostics, -q, check_running]
++      # Ready only after the entrypoint has restricted the application account (ARGUS-023).
++      test: [CMD-SHELL, test -f /run/argus-broker/reconciled && rabbitmq-diagnostics -q check_running]
+ 
+   argus-redis:
+     image: argus-redis:8.6.9-local
+diff --git a/deployment/queue/rabbitmq/argus-broker-entrypoint.sh b/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
+index 2aeb57e..4d246a2 100755
+--- a/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
++++ b/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
+@@ -1,30 +1,34 @@
+ #!/bin/sh
+ # SPDX-License-Identifier: AGPL-3.0-only
+-# Render RabbitMQ definitions for the application account, then hand over to the upstream
+-# entrypoint. The definitions are imported on every boot, so a rotated password and the
+-# least-privilege account settings also apply to existing broker volumes (ARGUS-023).
++# Render RabbitMQ definitions for the application account and start the upstream entrypoint.
++# The definitions are imported on every boot, so a rotated password and the least-privilege
++# account settings also apply to existing broker volumes (ARGUS-023). Definition imports
++# never revoke grants, so once the node is up this script removes the account's grants on
++# every other vhost (REV-SECURITY-011) and only then marks the broker ready for clients.
+ set -eu
+ 
+-: "${ARGUS_BROKER_PASSWORD:?ARGUS_BROKER_PASSWORD is required}"
+ user="${ARGUS_BROKER_USER:-argus}"
+ vhost="${ARGUS_BROKER_VHOST:-argus}"
+-case "$user$vhost" in
+-  *[!A-Za-z0-9_.-]*) echo "broker user and vhost must match [A-Za-z0-9_.-]+" >&2; exit 64 ;;
+-esac
+-
+-# rabbit_password_hashing_sha256: base64(salt || sha256(salt || password)). The password is
+-# read from the environment through a pipe and never appears in a process argument list.
+ dir=/run/argus-broker
+-umask 077
+-mkdir -p "$dir"
+-head -c 4 /dev/urandom > "$dir/salt"
+-hash=$(
+-  { cat "$dir/salt"; printf '%s' "$ARGUS_BROKER_PASSWORD"; } | openssl dgst -sha256 -binary \
+-    | cat "$dir/salt" - | openssl base64 -A
+-)
+-rm -f "$dir/salt"
+-
+-cat > "$dir/definitions.json" <<JSON
++
++if [ "$(id -u)" = 0 ]; then
++  : "${ARGUS_BROKER_PASSWORD:?ARGUS_BROKER_PASSWORD is required}"
++  case "$user$vhost" in
++    *[!A-Za-z0-9_.-]*) echo "broker user and vhost must match [A-Za-z0-9_.-]+" >&2; exit 64 ;;
++  esac
++
++  # rabbit_password_hashing_sha256: base64(salt || sha256(salt || password)). The password is
++  # read from the environment through a pipe and never appears in a process argument list.
++  umask 077
++  mkdir -p "$dir"
++  head -c 4 /dev/urandom > "$dir/salt"
++  hash=$(
++    { cat "$dir/salt"; printf '%s' "$ARGUS_BROKER_PASSWORD"; } | openssl dgst -sha256 -binary \
++      | cat "$dir/salt" - | openssl base64 -A
++  )
++  rm -f "$dir/salt"
++
++  cat > "$dir/definitions.json" <<JSON
+ {
+   "users": [
+     {"name": "$user", "password_hash": "$hash",
+@@ -36,6 +40,58 @@ cat > "$dir/definitions.json" <<JSON
+   ]
+ }
+ JSON
+-chown -R rabbitmq:rabbitmq "$dir"
++  rm -f "$dir/reconciled"
++  chown -R rabbitmq:rabbitmq "$dir"
++  if [ "${1:-}" != rabbitmq-server ]; then
++    exec docker-entrypoint.sh "$@"
++fi
++# Supervise as the broker user: without CAP_KILL, root cannot signal the server it starts.
++find /var/lib/rabbitmq \! -user rabbitmq -exec chown rabbitmq '{}' +
++exec su-exec rabbitmq "$0" "$@"
++fi
++
++docker-entrypoint.sh "$@" &
++server=$!
++trap 'kill -TERM "$server" 2>/dev/null || true' TERM INT
++
++ctl() { rabbitmqctl -q "$@"; }
++
++# Print "vhost" for every grant of $user outside $vhost. $1 selects the listing command.
++foreign_vhosts() {
++  ctl "$1" --no-table-headers "$user" | cut -f1 | grep -vxF "$vhost" | grep -v '^$' || true
++}
++
++reconcile() {
++  attempts=0
++  until ctl await_startup --timeout 10 >/dev/null 2>&1; do
++    kill -0 "$server" 2>/dev/null || return 1
++    attempts=$((attempts + 1))
++    [ "$attempts" -lt 60 ] || return 1
++    sleep 2
++  done
++  for other in $(foreign_vhosts list_user_permissions); do
++    echo "argus-broker: revoking $user permissions on vhost $other" >&2
++    ctl clear_permissions -p "$other" "$user"
++  done
++  for other in $(foreign_vhosts list_user_topic_permissions); do
++    echo "argus-broker: revoking $user topic permissions on vhost $other" >&2
++    ctl clear_topic_permissions -p "$other" "$user"
++  done
++  [ -z "$(foreign_vhosts list_user_permissions)$(foreign_vhosts list_user_topic_permissions)" ]
++}
++
++if reconcile; then
++  touch "$dir/reconciled"
++else
++  # Fail closed: never serve clients with grants outside the ARGUS vhost.
++  echo "argus-broker: could not restrict $user to vhost $vhost; stopping" >&2
++  kill -TERM "$server" 2>/dev/null || true
++  wait "$server" || true
++  exit 1
++fi
+ 
+-exec docker-entrypoint.sh "$@"
++status=0
++while kill -0 "$server" 2>/dev/null; do
++  wait "$server" && status=0 || status=$?
++done
++exit "$status"
+-- 
+2.43.0
+
+
+From dcb0220acdb7c81f3e7bb44174fdd944fbf2a7b07e4e8482b444266b0021b71e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 14:59:54 +0000
+Subject: [PATCH 3/3] fix(broker): reset the application account during a
+ closed boot
+
+Agent 03 required that clients cannot reach the broker before grants are
+verified, that listing errors fail, and that every vhost name is handled
+(DEC-0004 CHANGES_REQUIRED). Boot once with AMQP listeners disabled and
+delete the application account, which drops all of its grants; boot again so
+the definitions recreate it before listeners open; verify grants by exact
+comparison and fail closed on any error.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VzcakMfemb8ptRaiLXDRw7
+---
+ .../queue/rabbitmq/argus-broker-entrypoint.sh | 112 +++++++++++-------
+ 1 file changed, 70 insertions(+), 42 deletions(-)
+
+diff --git a/deployment/queue/rabbitmq/argus-broker-entrypoint.sh b/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
+index 4d246a2..0841d81 100755
+--- a/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
++++ b/deployment/queue/rabbitmq/argus-broker-entrypoint.sh
+@@ -1,33 +1,42 @@
+ #!/bin/sh
+ # SPDX-License-Identifier: AGPL-3.0-only
+-# Render RabbitMQ definitions for the application account and start the upstream entrypoint.
+-# The definitions are imported on every boot, so a rotated password and the least-privilege
+-# account settings also apply to existing broker volumes (ARGUS-023). Definition imports
+-# never revoke grants, so once the node is up this script removes the account's grants on
+-# every other vhost (REV-SECURITY-011) and only then marks the broker ready for clients.
++# Start RabbitMQ so that the ARGUS application account never holds grants outside its vhost
++# while clients can connect (ARGUS-023, REV-SECURITY-011, DEC-0004 revision 3).
++#
++# 1. As root: render boot-time definitions (one untagged account, one vhost, one grant).
++# 2. As the broker user, with AMQP listeners disabled: boot the node, delete the application
++#    account (which drops every permission and topic permission it holds on any vhost), and
++#    stop the node. Definition imports never revoke grants, so deletion is the only
++#    unambiguous reset; it works for any vhost name the broker accepts.
++# 3. Boot normally. The definitions recreate the account with exactly the declared grant
++#    before the listeners open. Verify the grants by exact comparison, then mark the broker
++#    ready. Any error in any step stops the broker (fail closed).
+ set -eu
+ 
+ user="${ARGUS_BROKER_USER:-argus}"
+ vhost="${ARGUS_BROKER_VHOST:-argus}"
+ dir=/run/argus-broker
++tab="$(printf '\t')"
++
++log() { echo "argus-broker: $*" >&2; }
+ 
+ if [ "$(id -u)" = 0 ]; then
+   : "${ARGUS_BROKER_PASSWORD:?ARGUS_BROKER_PASSWORD is required}"
+   case "$user$vhost" in
+-    *[!A-Za-z0-9_.-]*) echo "broker user and vhost must match [A-Za-z0-9_.-]+" >&2; exit 64 ;;
++    *[!A-Za-z0-9_.-]*) log "user and vhost must match [A-Za-z0-9_.-]+"; exit 64 ;;
+   esac
+ 
+-  # rabbit_password_hashing_sha256: base64(salt || sha256(salt || password)). The password is
+-  # read from the environment through a pipe and never appears in a process argument list.
++  # rabbit_password_hashing_sha256: base64(salt || sha256(salt || password)). The password
++  # reaches openssl through a pipe and never appears in a process argument list.
+   umask 077
+   mkdir -p "$dir"
++  rm -f "$dir/reconciled"
+   head -c 4 /dev/urandom > "$dir/salt"
+   hash=$(
+     { cat "$dir/salt"; printf '%s' "$ARGUS_BROKER_PASSWORD"; } | openssl dgst -sha256 -binary \
+       | cat "$dir/salt" - | openssl base64 -A
+   )
+   rm -f "$dir/salt"
+-
+   cat > "$dir/definitions.json" <<JSON
+ {
+   "users": [
+@@ -40,55 +49,74 @@ if [ "$(id -u)" = 0 ]; then
+   ]
+ }
+ JSON
+-  rm -f "$dir/reconciled"
+   chown -R rabbitmq:rabbitmq "$dir"
+   if [ "${1:-}" != rabbitmq-server ]; then
+     exec docker-entrypoint.sh "$@"
+-fi
+-# Supervise as the broker user: without CAP_KILL, root cannot signal the server it starts.
+-find /var/lib/rabbitmq \! -user rabbitmq -exec chown rabbitmq '{}' +
+-exec su-exec rabbitmq "$0" "$@"
++  fi
++  find /var/lib/rabbitmq \! -user rabbitmq -exec chown rabbitmq '{}' +
++  # Supervise as the broker user: without CAP_KILL, root cannot signal the server it starts.
++  exec su-exec rabbitmq "$0" "$@"
+ fi
+ 
+-docker-entrypoint.sh "$@" &
+-server=$!
+-trap 'kill -TERM "$server" 2>/dev/null || true' TERM INT
+-
+-ctl() { rabbitmqctl -q "$@"; }
+-
+-# Print "vhost" for every grant of $user outside $vhost. $1 selects the listing command.
+-foreign_vhosts() {
+-  ctl "$1" --no-table-headers "$user" | cut -f1 | grep -vxF "$vhost" | grep -v '^$' || true
++server=
++stop_server() {
++  if [ -n "$server" ] && kill -0 "$server" 2>/dev/null; then
++    kill -TERM "$server" 2>/dev/null || true
++    wait "$server" 2>/dev/null || true
++  fi
+ }
++fail() {
++  log "$*; stopping"
++  stop_server
++  exit 1
++}
++on_term() {
++  if [ -n "$server" ] && kill -0 "$server" 2>/dev/null; then
++    kill -TERM "$server" 2>/dev/null || true
++    wait "$server" && exit 0 || exit $?
++  fi
++  exit 0
++}
++trap on_term TERM INT
+ 
+-reconcile() {
++# Wait until the node answers CLI requests or the server exits.
++await_node() {
+   attempts=0
+-  until ctl await_startup --timeout 10 >/dev/null 2>&1; do
++  until rabbitmqctl -q await_startup --timeout 10 >/dev/null 2>&1; do
+     kill -0 "$server" 2>/dev/null || return 1
+     attempts=$((attempts + 1))
+     [ "$attempts" -lt 60 ] || return 1
+     sleep 2
+   done
+-  for other in $(foreign_vhosts list_user_permissions); do
+-    echo "argus-broker: revoking $user permissions on vhost $other" >&2
+-    ctl clear_permissions -p "$other" "$user"
+-  done
+-  for other in $(foreign_vhosts list_user_topic_permissions); do
+-    echo "argus-broker: revoking $user topic permissions on vhost $other" >&2
+-    ctl clear_topic_permissions -p "$other" "$user"
+-  done
+-  [ -z "$(foreign_vhosts list_user_permissions)$(foreign_vhosts list_user_topic_permissions)" ]
+ }
+ 
+-if reconcile; then
+-  touch "$dir/reconciled"
+-else
+-  # Fail closed: never serve clients with grants outside the ARGUS vhost.
+-  echo "argus-broker: could not restrict $user to vhost $vhost; stopping" >&2
+-  kill -TERM "$server" 2>/dev/null || true
+-  wait "$server" || true
+-  exit 1
++# Closed boot. No AMQP listener is started.
++RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS="${RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS:-} -rabbit tcp_listeners []" \
++  docker-entrypoint.sh "$@" &
++server=$!
++await_node || fail "closed boot did not start"
++users=$(rabbitmqctl -q list_users --no-table-headers) || fail "cannot list users"
++if printf '%s\n' "$users" | grep -q "^$user$tab"; then
++  rabbitmqctl -q delete_user "$user" || fail "cannot reset $user"
++  log "reset $user to remove grants outside vhost $vhost"
+ fi
++rabbitmqctl -q stop || fail "cannot stop the closed boot"
++wait "$server" || true
++server=
++
++# Normal boot; the definitions recreate the account before listeners open.
++docker-entrypoint.sh "$@" &
++server=$!
++await_node || fail "broker did not start"
++permissions=$(rabbitmqctl -q list_user_permissions --no-table-headers "$user") \
++  || fail "cannot list permissions of $user"
++topics=$(rabbitmqctl -q list_user_topic_permissions --no-table-headers "$user") \
++  || fail "cannot list topic permissions of $user"
++expected="$vhost$tab.*$tab.*$tab.*"
++[ "$permissions" = "$expected" ] || fail "unexpected permissions for $user"
++[ -z "$(printf '%s' "$topics" | tr -d '[:space:]')" ] || fail "unexpected topic permissions for $user"
++touch "$dir/reconciled"
++log "$user is limited to vhost $vhost"
+ 
+ status=0
+ while kill -0 "$server" 2>/dev/null; do
+-- 
+2.43.0
+
