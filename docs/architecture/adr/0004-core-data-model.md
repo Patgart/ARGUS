@@ -55,6 +55,8 @@ The brief's states mix two dimensions, so the model separates them:
 - Not yet modelled, deliberately deferred: component inventory (software and firmware), risk scores, exposure, expiry of evidence by age, retention policy and identifier history beyond `first_seen`/`last_seen`. These extend the model without changing the rules above.
 - Historical integrity: evidence references runs and observations, and vulnerability definitions are separate rows, so past findings stay interpretable when definitions or assets change. Versioned vulnerability definitions are still to be designed with ARGUS-006.
 
+- The current state of a source record (ARGUS-005, REV-DATABASE-007) is its observation with the latest `observed_at`, then the latest `recorded_at`, then the greatest ID. The last rule is arbitrary but stable. Observations remain append-only history (`argus.domain.inventory_view`).
+
 ## Alternatives considered
 
 - IP-and-hostname heuristics for asset merging: rejected as unsafe across NAT, DHCP and VRFs.

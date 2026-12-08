@@ -1,5 +1,9 @@
 # Project status
 
+## Inventory integrated and current-inventory API (2026-12-08)
+
+Agent 02 integrated Agent 01's ARGUS-004 inventory ingestion (`0a4479e`) after the ADR 0004 sign-off. The provenance, replay, rollback, concurrency and future-timestamp regressions pass on the integration tip. ARGUS-005 has started with a paged current-inventory read model and `GET /api/v1/inventory/assets` (`argus.admin`). The read model defines deterministic precedence between observations of a record (REV-DATABASE-007). Still open for ARGUS-005: a fixture connector run through the job contract, which waits for ACC-0007; the frontend view; and a decision on a reader role. Integration broker revision 3 and recovery safety are on the branch; staging remains open.
+
 ## ADR 0004 maintainer sign-off (2026-12-08)
 
 The maintainer approved the Phase 1 baseline through migration `0005_finding_decided_at` under [DEC-0001](docs/governance/decisions/DEC-0001-core-model.md). ARGUS-004 is ready for Agent 02 to integrate and verify. The [Phase 0 release](docs/governance/releases/phase-0-foundation.md) remains blocked on the remaining candidate, staging and licensing evidence.

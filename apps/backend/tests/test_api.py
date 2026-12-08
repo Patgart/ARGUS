@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from argus.api import create_app
 from argus.config import APISettings
+from argus.domain.inventory_view import AssetView, IdentifierView
 from argus.egress import Destination, EgressPolicy, resolve_destination
 from argus.service import Dependencies, ReadinessCache
 
@@ -143,6 +144,11 @@ def test_oidc_validates_signature_audience_and_roles(
         assert client.get(path, headers=allowed).status_code == 200
         assert client.get(path, headers=credentials("argus-api", [])).status_code == 403
         assert client.get(path, headers=wrong_audience).status_code == 401
+        services.inventory.return_value = []
+        inventory = f"{BASE}/inventory/assets"
+        assert client.get(inventory, headers=allowed).status_code == 200
+        reader = credentials("argus-api", ["argus.viewer"])
+        assert client.get(inventory, headers=reader).status_code == 403
 
 
 def test_readiness_probes_are_coalesced_and_cached(services: Mock) -> None:
@@ -308,3 +314,29 @@ def test_jwks_fetch_obeys_egress_policy(services: Mock, monkeypatch: pytest.Monk
             )
         assert response.status_code == expected
     assert fetched  # the allowed configuration reached the (stubbed) network fetch
+
+
+def test_inventory_requires_the_admin_role_and_pages(services: Mock) -> None:
+    asset = AssetView(
+        id=UUID("00000000-0000-4000-8000-000000000001"),
+        display_name="fixture host",
+        kind="unknown",
+        created_at=datetime(2026, 12, 8, tzinfo=UTC),
+        identifiers=(IdentifierView("serial_number", "vendor", "fixture-serial", True),),
+        records=(),
+    )
+    services.inventory.return_value = [asset]
+    settings = APISettings(environment="development", dev_auth_enabled=True, dev_token=DEV_TOKEN)
+    path = f"{BASE}/inventory/assets"
+    auth = {"Authorization": f"Bearer {DEV_TOKEN}"}
+    with TestClient(create_app(settings, services)) as client:
+        assert client.get(path).status_code == 401
+        assert client.get(path, params={"limit": 0}, headers=auth).status_code == 422
+        assert client.get(path, params={"limit": 201}, headers=auth).status_code == 422
+        full = client.get(path, params={"limit": 1}, headers=auth).json()
+        services.inventory.assert_called_with(1, None)
+        last = client.get(path, params={"after": str(asset.id)}, headers=auth).json()
+        services.inventory.assert_called_with(50, asset.id)
+    assert full["next_after"] == str(asset.id)
+    assert full["items"][0]["identifiers"][0]["value"] == "fixture-serial"
+    assert last["next_after"] is None

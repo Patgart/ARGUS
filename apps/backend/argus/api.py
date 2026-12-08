@@ -2,11 +2,12 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from time import perf_counter
-from typing import Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
@@ -15,6 +16,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from argus import VERSION
 from argus.auth import Authenticator
 from argus.config import APISettings
+from argus.domain.inventory_view import MAX_PAGE, AssetView
 from argus.service import CheckState, Dependencies, ReadinessCache
 
 logger = logging.getLogger("argus.api")
@@ -42,6 +44,52 @@ class SystemStatus(BaseModel):
 class IntegrationType(BaseModel):
     id: str
     name: str
+
+
+class InventoryIdentifier(BaseModel):
+    kind: str
+    namespace: str
+    value: str
+    strong: bool
+
+
+class InventoryRecord(BaseModel):
+    source_instance_id: UUID
+    source_name: str
+    source_kind: str
+    source_record_id: str
+    collection_run_id: UUID
+    run_status: str
+    run_completeness: str
+    observation_id: UUID
+    observed_at: datetime
+    display_name: str
+    data: dict[str, Any]
+
+
+class InventoryAsset(BaseModel):
+    id: UUID
+    display_name: str
+    kind: str
+    created_at: datetime
+    identifiers: list[InventoryIdentifier]
+    records: list[InventoryRecord]
+
+    @classmethod
+    def of(cls, asset: AssetView) -> "InventoryAsset":
+        return cls(
+            id=asset.id,
+            display_name=asset.display_name,
+            kind=asset.kind,
+            created_at=asset.created_at,
+            identifiers=[InventoryIdentifier(**vars(item)) for item in asset.identifiers],
+            records=[InventoryRecord(**vars(item)) for item in asset.records],
+        )
+
+
+class InventoryPage(BaseModel):
+    items: list[InventoryAsset]
+    next_after: UUID | None
 
 
 def create_app(settings: APISettings, services: Dependencies) -> FastAPI:
@@ -142,6 +190,20 @@ def create_app(settings: APISettings, services: Dependencies) -> FastAPI:
     )
     def status() -> SystemStatus:
         return SystemStatus(readiness=get_readiness(), scheduler_heartbeat=services.scheduler())
+
+    # The inventory shows source data, so it needs the administrator role until a separate
+    # reader role is decided (ARGUS-005).
+    @app.get(
+        f"{prefix}/inventory/assets", dependencies=[Depends(authenticator.require("argus.admin"))]
+    )
+    def inventory(
+        limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 50, after: UUID | None = None
+    ) -> InventoryPage:
+        assets = services.inventory(limit, after)
+        return InventoryPage(
+            items=[InventoryAsset.of(asset) for asset in assets],
+            next_after=assets[-1].id if len(assets) == limit else None,
+        )
 
     @app.get(f"{prefix}/integrations/types")
     def integrations() -> list[IntegrationType]:

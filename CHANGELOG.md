@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added transactional inventory ingestion with source and run provenance (ARGUS-004) and a paged current-inventory API, `GET /api/v1/inventory/assets`, with deterministic precedence between observations of a record (ARGUS-005).
 - The broker now gives applications a single untagged account limited to the `argus` virtual host. On every start it resets that account from `.env` with client connections closed, so existing broker volumes lose the old administrator tag and grants on other virtual hosts without manual steps, and a changed `ARGUS_BROKER_PASSWORD` applies on restart (DEC-0004).
 - Restore now keeps the previous database as `argus_before_restore` until the restored stack is ready, and database password rotation prepares the new `.env` before it changes the roles. The recovery guide covers draining the broker (ARGUS-027).
 - Updated RabbitMQ and Redis runtime libraries, and switched custom runtime builds to targeted security upgrades from signed repositories. PostgreSQL now builds gosu from its upstream Git commit.

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 from time import monotonic
 from typing import Literal
+from uuid import UUID
 
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
@@ -11,6 +12,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from argus.config import DatabaseSettings, QueueSettings
+from argus.domain.inventory_view import AssetView, list_assets
 from argus.jobs import HEARTBEAT_KEY, create_cache, create_celery
 from argus.schema import expected_heads
 
@@ -47,6 +49,10 @@ class Dependencies:
             )
         if current != expected_heads():
             raise SchemaMismatchError
+
+    def inventory(self, limit: int, after: UUID | None) -> list[AssetView]:
+        with self.engine.connect() as connection:
+            return list_assets(connection, limit=limit, after=after)
 
     def broker(self) -> None:
         with self.celery.connection_for_read() as connection:
